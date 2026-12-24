@@ -1,39 +1,13 @@
-"""
-Analytica — Sales Pydantic Schemas
-"""
-
 from pydantic import BaseModel
-from app.shared.schemas import KPICard, Insight
 
-
-class MonthlySales(BaseModel):
-    order_month: str
-    total_revenue: float
-    total_orders: int
-    average_order_value: float
-
-
-class CategoryPerformance(BaseModel):
-    product_category: str
-    total_revenue: float
-    total_orders: int
-    total_items_sold: int
-    average_item_price: float
-    revenue_share_pct: float = 0.0
-
-
-class StateSales(BaseModel):
-    state_code: str
-    total_revenue: float
-    total_orders: int
+from app.domains.executive.schemas import CategoryMetric, MonthlyPoint, StateMetric
+from app.shared.schemas import Insight, KPICard, Scope
 
 
 class SalesResponse(BaseModel):
-    """Aggregated sales analytics response."""
+    scope: Scope
     kpis: dict[str, KPICard]
-    monthly_trend: list[MonthlySales]
-    categories: list[CategoryPerformance]
-    top_categories: list[CategoryPerformance]
-    bottom_categories: list[CategoryPerformance]
-    sales_by_state: list[StateSales]
+    monthly_trend: list[MonthlyPoint]
+    categories: list[CategoryMetric]
+    sales_by_state: list[StateMetric]
     insights: list[Insight]

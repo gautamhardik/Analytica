@@ -1,91 +1,96 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 
-class ForecastMetrics(BaseModel):
+class CandidateResult(BaseModel):
+    model: str
+    validation_wape: float
+    test_wape: float
     test_mae: float
-    test_rmse: float
-    test_r2: float
-    test_mape: float
+
+
+class BacktestFold(BaseModel):
+    start: str
+    end: str
+    wape: float
+    mae: float
+    actual_total: float
+    predicted_total: float
 
 
 class ForecastMetadata(BaseModel):
     algorithm: str
-    version: str
+    model_version: str
     training_date: str
-    features: int
-    best_iteration: int | None = None
     history_start: str
-    history_end: str
+    data_cutoff: str
     forecast_start: str
     forecast_end: str
-    scaling_factor: float = 6.85
-    baseline_revenue: float = 1003308.47
-    metrics: ForecastMetrics
-    model_version: str | None = None
-    data_cutoff: str | None = None
-    model_file_sha256: str | None = None
-    interval_coverage_90: float | None = None
-    dm_test: dict[str, dict[str, float]] | None = None
-    ensemble: dict | None = None
+    horizon_days: int
+    features: int
+    test_wape: float
+    test_mae: float
+    baseline_model: str
+    baseline_test_wape: float
+    interval_coverage_90: float
+    candidates: list[CandidateResult]
+    folds: list[BacktestFold]
 
 
-class MonthlyRecord(BaseModel):
-    month_year: str
-    actual_revenue: float | None = None
-    forecast_revenue: float | None = None
-    forecast_lower: float | None = None
-    forecast_upper: float | None = None
+class MonthlyForecast(BaseModel):
+    month: str
+    observed_revenue: float
+    forecast_revenue: float
+    days_observed: int
+    days_forecast: int
 
 
-class DailyRecord(BaseModel):
-    order_date: str
-    actual_revenue: float | None = None
-    predicted_revenue: float | None = None
-    forecast_revenue: float | None = None
-    forecast_lower: float | None = None
-    forecast_upper: float | None = None
-    residual: float | None = None
-    abs_error: float | None = None
+class DailyBacktest(BaseModel):
+    date: str
+    actual: float
+    predicted: float
+    lower: float
+    upper: float
+
+
+class DailyForecast(BaseModel):
+    date: str
+    forecast: float
+    lower: float
+    upper: float
 
 
 class FeatureImportance(BaseModel):
     feature: str
-    importance_gain: float
-    importance_split: float
+    importance_pct: float
+
+
+class ForecastResponse(BaseModel):
+    metadata: ForecastMetadata
+    monthly: list[MonthlyForecast]
+    daily_test: list[DailyBacktest]
+    daily_forecast: list[DailyForecast]
+    top_features: list[FeatureImportance]
 
 
 class DriftFeature(BaseModel):
     feature: str
     train_mean: float
     recent_mean: float
-    train_std: float
-    recent_std: float
     z_score: float
 
 
-class DriftWindow(BaseModel):
-    end: str | None = None
-    days: int
-
-
 class DriftReport(BaseModel):
-    status: str
-    score: float
-    n_features: int
-    n_watch: int
-    n_drifted: int
+    status: Literal["healthy", "watch", "drifted", "unavailable"]
+    message: str
+    window_days: int
+    window_end: str | None = None
+    trained_through: str | None = None
+    new_days_since_training: int = 0
     watch_threshold: float
     drift_threshold: float
-    trained_on: str | None = None
-    training_rows: int | None = None
-    window: DriftWindow | None = None
-    message: str
-    drifted_features: list[DriftFeature]
-
-
-class ForecastResponse(BaseModel):
-    metadata: ForecastMetadata
-    monthly: list[MonthlyRecord]
-    daily_test: list[DailyRecord]
-    daily_forecast: list[DailyRecord]
-    top_features: list[FeatureImportance]
+    features_checked: int = 0
+    features_watch: int = 0
+    features_drifted: int = 0
+    top_features: list[DriftFeature] = []

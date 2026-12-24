@@ -1,59 +1,24 @@
-# =============================================================================
-# Analytica - Scheduled pipeline refresh (retrain ML + restart backend + tests)
-#
-# Usable from Windows Task Scheduler or manually:
-#   powershell -ExecutionPolicy Bypass -File scripts\refresh_pipeline.ps1
-#
-# Skips retraining with:  powershell ... -File scripts\refresh_pipeline.ps1 -SkipRetrain
-# =============================================================================
+<#
+.SYNOPSIS
+  Retrain the models and redeploy the API with the new artifacts.
+.DESCRIPTION
+  Run manually or from Task Scheduler. Needs the Python environment from ML/requirements.txt in
+  .venv and DATABASE_URL in .env. Stops at the first failure, before anything is deployed.
+.EXAMPLE
+  powershell -File scripts\refresh_pipeline.ps1 -SkipRetrain
+#>
 param([switch]$SkipRetrain)
 
-$ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $PSScriptRoot
-$backend = Join-Path $root "backend"
-$python = Join-Path $backend "venv\Scripts\python.exe"
-$logFile = Join-Path $root "DOCS\logs\pipeline_refresh.log"
+$ErrorActionPreference = 'Stop'
+Set-Location (Split-Path -Parent $PSScriptRoot)
 
-New-Item -ItemType Directory -Force -Path (Split-Path -Parent $logFile) | Out-Null
-
-function Write-Log($msg) {
-    $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $msg"
-    Write-Host $line
-    Add-Content -Path $logFile -Value $line
+function Invoke-Step([string]$Name, [scriptblock]$Command) {
+    Write-Host "== $Name"
+    & $Command
+    if ($LASTEXITCODE -ne 0) { throw "$Name failed with exit code $LASTEXITCODE" }
 }
 
-Write-Log "=== pipeline refresh started (SkipRetrain=$SkipRetrain) ==="
-
-if (-not $SkipRetrain) {
-    Write-Log "retraining ML models (forecast + segmentation)..."
-    conda run -n base python "$root\ml\retrain.py" 2>&1 | ForEach-Object { Write-Log "  $_" }
-    if ($LASTEXITCODE -ne 0) {
-        Write-Log "retrain FAILED with exit code $LASTEXITCODE"
-        exit 1
-    }
-    Write-Log "retrain OK"
-}
-
-# Restart the backend so it loads the refreshed forecast CSVs / artifacts.
-$listeners = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue `
-    | Select-Object -ExpandProperty OwningProcess -Unique
-foreach ($pid_ in $listeners) {
-    Write-Log "stopping backend pid $pid_"
-    Stop-Process -Id $pid_ -Force -ErrorAction SilentlyContinue
-}
-Start-Sleep -Seconds 2
-Start-Process -FilePath $python -ArgumentList "-m", "uvicorn", "app.main:app", "--port", "8000" `
-    -WorkingDirectory $backend -WindowStyle Hidden
-Start-Sleep -Seconds 6
-Write-Log "backend restarted"
-
-# Run the backend test suite.
-& $python -m pytest (Join-Path $backend "tests") -q 2>&1 | ForEach-Object { Write-Log "  $_" }
-if ($LASTEXITCODE -ne 0) {
-    Write-Log "backend tests FAILED"
-    exit 1
-}
-Write-Log "backend tests OK"
-
-Write-Log "=== pipeline refresh completed ==="
-exit 0
+$python = '.venv\Scripts\python.exe'
+if (-not $SkipRetrain) { Invoke-Step 'Retrain models' { & $python -m ML.retrain } }
+Invoke-Step 'Test' { & $python -m pytest -q }
+Invoke-Step 'Deploy API' { docker compose up -d --build --wait backend }

@@ -24,17 +24,24 @@ frontend/out/
 frontend/coverage/
 
 # Large raw data (regenerated from the SQL dump / ETL)
-DATA/
+/DATA/
 
 # Local database artifacts
+.venv*/
 *.db
 backend/analytica.db
 
 # Logs
-logs/
+/logs/
 *.log
 DOCS/logs/
 
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Written by "next dev"
+frontend/AGENTS.md
+
+# Local Vercel link
+.vercel

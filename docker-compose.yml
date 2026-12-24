@@ -1,39 +1,54 @@
+# Full stack: web (nginx + static app, proxies /api) -> API -> Postgres + Redis.
+# The one-shot "seed" service fills an empty database and does nothing afterwards.
+# Only the web port is published. Copy .env.example to .env first; there are no default passwords.
 name: analytica
 
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
 services:
-  mysql:
-    image: mysql:8.0
-    restart: unless-stopped
+  postgres:
+    <<: *hardened
+    image: postgres:17-alpine
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: brazilian_ecommerce_dw
-      TZ: UTC
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Used by docker/postgres_init.sh to create the login the app uses.
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    # An analytical, rebuildable store: relaxed flushing, memory for sorts and joins.
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "work_mem=32MB", "-c", "synchronous_commit=off", "-c", "jit=off"]
+    shm_size: 256m
     volumes:
-      - mysql_data:/var/lib/mysql
-      # Raw dump is seeded by docker/mysql_init.sh (FK-order + redundant-view fix),
-      # so it is mounted OUTSIDE docker-entrypoint-initdb.d to avoid double import.
-      - ./SQL/dump_brazilian_ecommerce_dw.sql:/init/dump_brazilian_ecommerce_dw.sql:ro
-      - ./docker/mysql_init.sh:/docker-entrypoint-initdb.d/01_seed_dump.sh:ro
-    ports:
-      - "3306:3306"
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres_init.sh:/docker-entrypoint-initdb.d/01_app_login.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
-      interval: 10s
+      test: ["CMD-SHELL", "PGPASSWORD=$$DB_PASSWORD psql -h 127.0.0.1 -U analytica -d analytica -c 'SELECT 1'"]
+      interval: 5s
       timeout: 5s
-      retries: 12
-      start_period: 30s
+      retries: 20
+
+  seed:
+    build: &etl_build
+      context: .
+      dockerfile: ETL/Dockerfile
+    command: ["python", "-m", "ETL.seed"]
+    environment: &etl_environment
+      DATABASE_URL: postgresql://analytica:${DB_PASSWORD:?set DB_PASSWORD in .env}@postgres:5432/analytica
+      ETL_REPORT_DIR: /reports
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
 
   redis:
+    <<: *hardened
     image: redis:7-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redis_data:/data
-    ports:
-      - "6379:6379"
+    # A pure cache: nothing on disk, old entries evicted.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    read_only: true
+    tmpfs: ["/data"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -41,67 +56,51 @@ services:
       retries: 10
 
   backend:
+    <<: *hardened
     build:
       context: .
       dockerfile: backend/Dockerfile
-    restart: unless-stopped
     environment:
-      DB_TYPE: mysql
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_NAME: brazilian_ecommerce_dw
-      DB_USER: root
-      DB_PASSWORD: root
+      APP_ENV: production
+      DATABASE_URL: postgresql://analytica:${DB_PASSWORD:?set DB_PASSWORD in .env}@postgres:5432/analytica
       REDIS_URL: redis://redis:6379/0
-      CORS_ORIGINS: http://localhost:3000,http://localhost:8000
-      CACHE_MAXSIZE: 1000
-      CACHE_TTL: 120
-    ports:
-      - "8000:8000"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CACHE_TTL: ${CACHE_TTL:-300}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-240}
+      # API_TOKEN is left out on purpose: the web app cannot hold a secret, so it would get 401s.
+      # To restrict access to this stack, put an authenticating proxy in front of the web port.
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
     depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
+      seed: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
 
-  frontend:
+  web:
+    <<: *hardened
     build:
       context: .
       dockerfile: frontend/Dockerfile
-    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
     ports:
-      - "3000:80"
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:8080"
     depends_on:
-      backend:
-        condition: service_started
+      backend: {condition: service_healthy}
 
+  # docker compose --profile etl run --rm etl
   etl:
-    build:
-      context: .
-      dockerfile: etl/Dockerfile
+    build: *etl_build
     profiles: ["etl"]
-    environment:
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_NAME: brazilian_ecommerce_dw
-      DB_USER: root
-      DB_PASSWORD: root
+    environment: *etl_environment
     volumes:
-      - ./DATA:/app/DATA:ro
-      - ./DOCS:/app/DOCS
-      - ./NOTEBOOKS:/app/NOTEBOOKS
-      - ./SQL:/app/SQL
+      - ./DATA/raw:/app/DATA/raw:ro
+      - ./DOCS/reports:/reports
     depends_on:
-      mysql:
-        condition: service_healthy
+      postgres: {condition: service_healthy}
     restart: "no"
 
 volumes:
-  mysql_data:
-  redis_data:
+  postgres_data:

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 72" width="340" height="72" role="img" font-family="'Bricolage Grotesque','Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif">
+<title>Open the live app</title>
+<style>.a{animation:a 1.6s ease-in-out infinite}@keyframes a{50%{transform:translateX(6px)}}.r{transform-origin:170px 36px;animation:r 2.4s ease-out infinite}@keyframes r{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.05,1.25)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#f2b632"/><stop offset="1" stop-color="#f58a3c"/></linearGradient></defs><rect x="4" y="4" width="332" height="64" rx="32" fill="none" stroke="#f2b632" stroke-width="2" class="r"/><rect x="4" y="4" width="332" height="64" rx="32" fill="url(#g)"/><text x="158" y="44" font-size="23" fill="#1a1204" font-weight="700" text-anchor="middle" >Open the live app</text><path d="M272 36h22m-9-9 9 9-9 9" fill="none" stroke="#1a1204" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="a"/>
+</svg>

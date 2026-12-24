@@ -1,34 +1,21 @@
-"""
-Analytica — Products Pydantic Schemas
-"""
-
 from pydantic import BaseModel
-from app.shared.schemas import KPICard, Insight
+
+from app.domains.executive.schemas import CategoryMetric
+from app.shared.schemas import Insight, KPICard, Scope
 
 
-class CategoryDetail(BaseModel):
-    product_category: str
-    total_revenue: float
-    total_orders: int
-    total_items_sold: int
-    average_item_price: float
-    revenue_share_pct: float = 0.0
-
-
-class SellerDetail(BaseModel):
+class SellerMetric(BaseModel):
     seller_id: str
-    seller_state: str | None
-    seller_city: str | None
+    seller_city: str
+    seller_state: str
     orders_fulfilled: int
     items_sold: int
     total_revenue_generated: float
 
 
 class ProductsResponse(BaseModel):
-    """Aggregated products/category analytics response."""
+    scope: Scope
     kpis: dict[str, KPICard]
-    categories: list[CategoryDetail]
-    top_categories: list[CategoryDetail]
-    bottom_categories: list[CategoryDetail]
-    top_sellers: list[SellerDetail]
+    categories: list[CategoryMetric]
+    top_sellers: list[SellerMetric]
     insights: list[Insight]

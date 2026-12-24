@@ -5,28 +5,48 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  backend:
-    name: Backend (pytest)
+  python:
+    name: Python (lint, unit, integration)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pytest
-      - name: Run tests
-        run: python -m pytest tests -q
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+      - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt -r ML/requirements.txt pip-audit
+      - run: ruff check .
+      - name: API schema file is current
+        run: python -m scripts.export_openapi --check
+      - run: pytest
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:ci-only@127.0.0.1:5432/postgres
+      - name: Known vulnerabilities
+        run: pip-audit -r backend/requirements.txt -r ETL/requirements.txt
 
   frontend:
-    name: Frontend (lint + typecheck + build)
+    name: Frontend (lint, types, tests, build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -37,13 +57,23 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
-        run: npm ci
-      - name: Lint
-        run: npm run lint
-      - name: Unit tests
-        run: npm test
-      - name: Typecheck
-        run: npx tsc --noEmit -p tsconfig.json
-      - name: Build
-        run: npm run build
+      - run: npm ci
+      - name: Typed client matches the API schema
+        run: npm run types && git diff --exit-code src/lib/schema.ts
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+      - name: Known vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
+
+  images:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f backend/Dockerfile .
+      - run: docker build -f ETL/Dockerfile .
+      - run: docker build -f frontend/Dockerfile .
+      - run: docker build .

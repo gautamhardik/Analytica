@@ -1,74 +1,45 @@
-"""
-Loading & Transaction Management Module
-Responsible solely for database resets, transactional table deletion,
-and multi-strategy loading of DataFrames into MySQL tables.
-"""
-
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+"""Loading: create the schema if needed and replace the warehouse contents in one transaction."""
 
 import polars as pl
-from sqlalchemy import text, Engine
-from ETL.config import get_logger
-from ETL.exceptions import LoadError
+from sqlalchemy import Connection, Engine, text
+
+from ETL.config import SQL_DIR, get_logger
+from ETL.exceptions import ETLError, LoadError
+from ETL.validation import validate_loaded_counts
 
 logger = get_logger("Load")
 
-def reset_warehouse_reverse(engine: Engine) -> None:
-    """Safely wipe data warehouse tables in reverse dependency order."""
-    try:
-        logger.info("Wiping warehouse data in reverse dependency order...")
-        tables_in_reverse = [
-            "fact_sales",
-            "dim_customer",
-            "dim_seller",
-            "dim_product",
-            "dim_geography",
-            "dim_date"
-        ]
-        with engine.begin() as conn:
-            for t in tables_in_reverse:
-                conn.execute(text(f"DELETE FROM {t};"))
-        logger.info("Warehouse reset complete.")
-    except Exception as e:
-        raise LoadError(f"Failed to reset warehouse: {e}")
+SCHEMA_FILES = ("create_dimensions.sql", "create_fact.sql", "views.sql")
 
-def delete_table(table_name: str, engine: Engine) -> None:
-    """Delete all records from a single table within a transaction."""
-    try:
-        logger.info(f"Deleting existing records from MySQL table '{table_name}'...")
-        with engine.begin() as conn:
-            conn.execute(text(f"DELETE FROM {table_name};"))
-    except Exception as e:
-        raise LoadError(f"Failed to delete records from {table_name}: {e}")
 
-def append_dataframe(df: pl.DataFrame, table_name: str, engine: Engine) -> int:
-    """Append Polars DataFrame records into MySQL table."""
-    try:
-        logger.info(f"Appending {df.height:,} records to '{table_name}'...")
-        df_pandas = df.to_pandas()
-        with engine.begin() as conn:
-            df_pandas.to_sql(table_name, conn, if_exists="append", index=False)
-        return len(df_pandas)
-    except Exception as e:
-        raise LoadError(f"Failed to append records to {table_name}: {e}")
+def create_schema(conn: Connection) -> None:
+    with conn.connection.cursor() as cursor:
+        for name in SCHEMA_FILES:
+            cursor.execute((SQL_DIR / name).read_text(encoding="utf-8"))
 
-def replace_dataframe(df: pl.DataFrame, table_name: str, engine: Engine) -> int:
-    """Replace entire table contents with new DataFrame records."""
-    try:
-        logger.info(f"Replacing contents of '{table_name}' with {df.height:,} records...")
-        df_pandas = df.to_pandas()
-        with engine.begin() as conn:
-            conn.execute(text(f"DELETE FROM {table_name};"))
-            df_pandas.to_sql(table_name, conn, if_exists="append", index=False)
-        return len(df_pandas)
-    except Exception as e:
-        raise LoadError(f"Failed to replace records in {table_name}: {e}")
 
-def load_dataframe_to_mysql(df: pl.DataFrame, table_name: str, engine: Engine, delete_first: bool = True) -> int:
-    """Load a Polars DataFrame into a MySQL table."""
-    if delete_first:
-        return replace_dataframe(df, table_name, engine)
-    else:
-        return append_dataframe(df, table_name, engine)
+def _copy(conn: Connection, table: str, df: pl.DataFrame) -> None:
+    with conn.connection.cursor() as cursor, cursor.copy(f"COPY {table} ({', '.join(df.columns)}) FROM STDIN") as copy:
+        for row in df.iter_rows():
+            copy.write_row(row)
+
+
+def load_warehouse(engine: Engine, tables: dict[str, pl.DataFrame]) -> None:
+    """Truncate and reload every table atomically.
+
+    ``tables`` is ordered dimensions first. Any failure rolls back and leaves the previous
+    warehouse intact. The API reads its own derived tables, so it keeps answering meanwhile.
+    """
+    try:
+        with engine.begin() as conn:
+            create_schema(conn)
+            conn.execute(text(f"TRUNCATE {', '.join(tables)}"))
+            for table, df in tables.items():
+                _copy(conn, table, df)
+                logger.info("Loaded %s: %s rows", table, f"{df.height:,}")
+            validate_loaded_counts(conn, tables)
+            conn.execute(text(f"ANALYZE {', '.join(tables)}"))
+    except ETLError:
+        raise
+    except Exception as e:
+        raise LoadError(f"Load failed and was rolled back: {e}") from e

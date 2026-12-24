@@ -1,23 +1,21 @@
-"""
-Custom Exception Classes for the ETL Package
-"""
+"""Exception types raised by the ETL package."""
+
 
 class ETLError(Exception):
-    """Base exception class for all ETL pipeline errors."""
-    pass
+    """Base class for every ETL failure."""
+
 
 class ExtractionError(ETLError):
-    """Raised when data extraction from raw CSV or database fails."""
-    pass
+    """A raw source file is missing or unreadable."""
+
 
 class TransformationError(ETLError):
-    """Raised when data transformation, join, or measure calculation fails."""
-    pass
+    """A join, cast or derived measure failed."""
+
 
 class ValidationError(ETLError):
-    """Raised when a data quality, schema, or referential integrity check fails."""
-    pass
+    """A data-quality, schema or referential-integrity check failed."""
+
 
 class LoadError(ETLError):
-    """Raised when loading data into MySQL database fails."""
-    pass
+    """Writing to the database failed (the transaction is rolled back)."""

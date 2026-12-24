@@ -3,8 +3,6 @@
 -- Production Analytical Business Views
 -- =============================================================================
 
-USE brazilian_ecommerce_dw;
-
 -- =============================================================================
 -- 1. Sales Performance by Category
 -- =============================================================================
@@ -27,8 +25,7 @@ GROUP BY COALESCE(p.product_category_name_english, 'Uncategorized');
 CREATE OR REPLACE VIEW vw_customer_rfm_summary AS
 SELECT 
     c.customer_unique_id,
-    g.state_code AS customer_state,
-    g.city_name AS customer_city,
+    MAX(g.state_code) AS customer_state,
     COUNT(DISTINCT f.order_id) AS total_orders_placed,
     COUNT(f.sales_key) AS total_items_purchased,
     SUM(f.total_sales_amount) AS total_lifetime_spend,
@@ -38,7 +35,7 @@ FROM fact_sales f
 JOIN dim_customer c ON f.customer_key = c.customer_key
 LEFT JOIN dim_geography g ON c.geography_key = g.geography_key
 JOIN dim_date d ON f.purchase_date_key = d.date_key
-GROUP BY c.customer_unique_id, g.state_code, g.city_name;
+GROUP BY c.customer_unique_id;
 
 -- =============================================================================
 -- 3. Monthly Sales & Freight Revenue Trend

@@ -1,5 +1,7 @@
 # Business Requirements Document (BRD)
 
+> **Status:** design document from the first version of the project, kept for reference. The [README](../README.md) and [project chronicle](PROJECT_CHRONICLE.md) describe the current system; targets such as "sub-2ms" are not measurements.
+
 > **Project:** Enterprise E-Commerce Analytics & ML Platform (Analytica 360)
 
 | Field | Details |
@@ -10,7 +12,7 @@
 | **Version** | 2.0 (Production) |
 | **Status** | ✅ Production Architecture & Requirements Approved |
 | **Author** | Analytica Platform Engineering Team |
-| **Technologies** | MySQL 8.0, Polars (Vectorized Python ETL), FastAPI (Async), LightGBM, Next.js 16 |
+| **Technologies** | PostgreSQL 17, Polars (Vectorized Python ETL), FastAPI (Async), LightGBM, Next.js 16 |
 
 ---
 

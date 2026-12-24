@@ -1,0 +1,11 @@
+# Direct dependencies. Regenerate the pinned file after editing:
+#   uv pip compile backend/requirements.in --universal --python-version 3.13 -o backend/requirements.txt
+asyncpg
+cachetools
+fastapi
+polars
+pydantic
+pydantic-settings
+redis
+sqlalchemy[asyncio]
+uvicorn[standard]

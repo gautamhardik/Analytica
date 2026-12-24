@@ -1,23 +1,11 @@
-"""
-Analytica — Geography Pydantic Schemas
-"""
-
 from pydantic import BaseModel
-from app.shared.schemas import KPICard, Insight
 
-
-class StateMetric(BaseModel):
-    state_code: str
-    total_revenue: float
-    total_orders: int
-    total_customers: int
-    total_freight_cost: float
-    revenue_share_pct: float = 0.0
+from app.domains.executive.schemas import StateMetric
+from app.shared.schemas import Insight, KPICard, Scope
 
 
 class GeographyResponse(BaseModel):
-    """Aggregated geography analytics response."""
+    scope: Scope
     kpis: dict[str, KPICard]
     states: list[StateMetric]
-    top_states: list[StateMetric]
     insights: list[Insight]

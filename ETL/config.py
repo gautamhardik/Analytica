@@ -1,67 +1,41 @@
-"""
-Centralized Configuration & Settings Module
-Enterprise settings, environment loading, directory resolution, and logger factory.
-"""
+"""ETL configuration: paths, environment loading, logging and the database engine."""
 
-import os
-import sys
-import urllib.parse
 import logging
+import os
 from pathlib import Path
+
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine, make_url
 
-# Resolve project paths
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-
-# Directory Structure
-RAW_DATA_DIR = PROJECT_ROOT / "DATA" / "raw"
-LOG_DIR = PROJECT_ROOT / "DOCS" / "logs"
-OUTPUT_DIR = PROJECT_ROOT / "NOTEBOOKS"
-REPORT_DIR = PROJECT_ROOT / "DOCS" / "reports"
+RAW_DATA_DIR = Path(os.getenv("RAW_DATA_DIR", PROJECT_ROOT / "DATA" / "raw"))
+REPORT_DIR = Path(os.getenv("ETL_REPORT_DIR", PROJECT_ROOT / "DOCS" / "reports"))
 SQL_DIR = PROJECT_ROOT / "SQL"
 
-# Ensure output directories exist
-LOG_DIR.mkdir(parents=True, exist_ok=True)
-REPORT_DIR.mkdir(parents=True, exist_ok=True)
+# Real environment variables win over the .env file.
+load_dotenv(PROJECT_ROOT / ".env")
 
-# Load environment variables
-ENV_PATH = PROJECT_ROOT / ".env"
-load_dotenv(ENV_PATH)
-
-# Application Constants
-APP_NAME = "Brazilian E-Commerce Data Warehouse ETL"
-APP_VERSION = "1.0.0"
-BATCH_SIZE = 10000
-CHUNK_SIZE = 5000
-
-# Database Credentials
-DB_USER = os.getenv("DB_USER", "root")
-DB_RAW_PASSWORD = os.getenv("DB_PASSWORD", "")
-DB_PASSWORD = urllib.parse.quote_plus(DB_RAW_PASSWORD)
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = os.getenv("DB_PORT", "3306")
-DB_NAME = os.getenv("DB_NAME", "brazilian_ecommerce_dw")
-
-# SQLAlchemy Connection String
-DATABASE_URI = f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
 def get_logger(name: str = "ETL") -> logging.Logger:
-    """Logger factory returning configured logger instance with stream handler."""
+    """Return a logger that writes to stderr once, however often it is requested."""
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
-    
     if not logger.handlers:
-        ch = logging.StreamHandler()
-        ch.setLevel(logging.INFO)
-        formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-        ch.setFormatter(formatter)
-        logger.addHandler(ch)
-        
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
+        logger.addHandler(handler)
     return logger
 
-def get_db_engine():
-    """Create and return a SQLAlchemy engine instance."""
-    return create_engine(DATABASE_URI)
+
+def make_db_engine(database_url: str) -> Engine:
+    """Accept the postgres:// form that hosts such as Neon hand out."""
+    url = make_url(database_url.replace("postgres://", "postgresql://", 1))
+    return create_engine(url.set(drivername="postgresql+psycopg"), pool_pre_ping=True)
+
+
+def get_db_engine() -> Engine:
+    """Build the engine from DATABASE_URL. Fails early when it is not configured."""
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError("DATABASE_URL is not set. Copy .env.example to .env and fill it in.")
+    return make_db_engine(database_url)

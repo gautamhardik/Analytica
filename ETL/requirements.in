@@ -1,0 +1,5 @@
+#   uv pip compile ETL/requirements.in --universal --python-version 3.13 -o ETL/requirements.txt
+polars
+psycopg[binary]
+python-dotenv
+sqlalchemy

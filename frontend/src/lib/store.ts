@@ -1,67 +1,66 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
-
-export type Role = "executive" | "sales_manager" | "category_manager" | "regional_manager";
-
-export interface GlobalFilters {
-  month: string | null;
-  state: string | null;
-  category: string | null;
-  segment: string | null;
-}
+import type { Layout } from "@/scene/worlds";
+import { DEMO, FILTER_KEYS, type FilterKey, type Filters } from "./api";
 
 interface AppState {
-  currentRole: Role;
-  setRole: (role: Role) => void;
-  
-  // Unified Global Filters
-  filters: GlobalFilters;
-  setFilter: (key: keyof GlobalFilters, value: string | null) => void;
-  resetFilters: () => void;
-  
-  // UI State
-  sidebarCollapsed: boolean;
-  toggleSidebar: () => void;
+  filters: Filters;
+  /** Selecting the active value again clears it. */
+  toggleFilter: (key: FilterKey, value: string) => void;
+  setFilters: (filters: Filters) => void;
+  clearFilters: () => void;
+
+  layout: Layout | null;
+  setLayout: (layout: Layout) => void;
+  /** Group of points to light up (hovered list row or label); null shows everything. */
+  focus: number | null;
+  setFocus: (focus: number | null) => void;
+
+  /** The reading panel is showing, so the scene centres itself in the space that is left. */
+  panel: boolean;
+  setPanel: (panel: boolean) => void;
+  sceneFailed: boolean;
+  failScene: () => void;
+  sound: boolean;
+  toggleSound: () => void;
+  paletteOpen: boolean;
+  setPaletteOpen: (open: boolean) => void;
 }
 
-const initialFilters: GlobalFilters = {
-  month: null,
-  state: null,
-  category: null,
-  segment: null,
-};
+/** The demo snapshot holds one filter at a time, so a new one replaces the last. */
+export function nextFilters(current: Filters, key: FilterKey, value: string, single = DEMO): Filters {
+  const rest = Object.fromEntries(Object.entries(current).filter(([k]) => k !== key)) as Filters;
+  if (current[key] === value) return rest;
+  return single ? { [key]: value } : { ...rest, [key]: value };
+}
 
-export const useAppStore = create<AppState>()(
-  persist(
-    (set) => ({
-      currentRole: "executive",
-      setRole: (role) => set({ currentRole: role }),
-      
-      filters: { ...initialFilters },
-      setFilter: (key, value) => 
-        set((state) => ({ filters: { ...state.filters, [key]: value } })),
-      resetFilters: () => set({ filters: { ...initialFilters } }),
-      
-      sidebarCollapsed: false,
-      toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
-    }),
-    {
-      name: "analytica-state",
-      partialize: (state) => ({
-        currentRole: state.currentRole,
-        filters: state.filters,
-        sidebarCollapsed: state.sidebarCollapsed,
-      }),
-      merge: (persisted: unknown, current: AppState) => {
-        const p = persisted as Record<string, any>;
-        const storedFilters = p?.filters ? { ...p.filters } : {};
-        delete storedFilters.seller;
-        return {
-          ...current,
-          ...p,
-          filters: { ...current.filters, ...storedFilters },
-        };
-      },
+export function readFilters(query: string): Filters {
+  const params = new URLSearchParams(query);
+  const filters: Filters = {};
+  for (const key of FILTER_KEYS) {
+    const value = params.get(key);
+    if (value) {
+      filters[key] = value;
+      if (DEMO) break;
     }
-  )
-);
+  }
+  return filters;
+}
+
+export const useApp = create<AppState>()((set) => ({
+  filters: {},
+  toggleFilter: (key, value) => set((s) => ({ filters: nextFilters(s.filters, key, value) })),
+  setFilters: (filters) => set({ filters }),
+  clearFilters: () => set({ filters: {} }),
+  layout: null,
+  setLayout: (layout) => set({ layout, focus: null }),
+  focus: null,
+  setFocus: (focus) => set({ focus }),
+  panel: false,
+  setPanel: (panel) => set({ panel }),
+  sceneFailed: false,
+  failScene: () => set({ sceneFailed: true }),
+  sound: false,
+  toggleSound: () => set((s) => ({ sound: !s.sound })),
+  paletteOpen: false,
+  setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+}));
