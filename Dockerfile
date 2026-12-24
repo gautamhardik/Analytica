@@ -8,7 +8,7 @@ COPY frontend/ ./
 ENV NEXT_PUBLIC_DEMO_MODE=true NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 COPY --from=build /app/out /usr/share/nginx/html
 COPY docker/demo-nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/security-headers.conf
