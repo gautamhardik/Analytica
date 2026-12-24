@@ -1,5 +1,7 @@
 # Source-to-Warehouse Mapping (ETL Specification)
 
+> **Status:** design document from the first version of the project, kept for reference. The [README](../README.md) and [project chronicle](PROJECT_CHRONICLE.md) describe the current system; targets such as "sub-2ms" are not measurements.
+
 > **Project:** Enterprise E-Commerce Analytics & ML Platform (Analytica 360)  
 > **ETL Engine:** Vectorized Python (Polars & PyArrow) & MySQL DDL Scripts  
 > **Target Schema:** `brazilian_ecommerce_dw` (Star Schema)  

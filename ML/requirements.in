@@ -1,0 +1,4 @@
+#   uv pip compile ML/requirements.in --universal --python-version 3.13 -o ML/requirements.txt
+-r ../ETL/requirements.in
+lightgbm
+scikit-learn

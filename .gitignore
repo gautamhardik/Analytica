@@ -27,6 +27,7 @@ frontend/coverage/
 DATA/
 
 # Local database artifacts
+.venv*/
 *.db
 backend/analytica.db
 
@@ -38,3 +39,6 @@ DOCS/logs/
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Written by "next dev"
+frontend/AGENTS.md

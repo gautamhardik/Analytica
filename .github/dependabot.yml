@@ -1,0 +1,6 @@
+version: 2
+updates:
+  - {package-ecosystem: pip, directories: ["/backend", "/ETL", "/ML"], schedule: {interval: monthly}}
+  - {package-ecosystem: npm, directory: /frontend, schedule: {interval: monthly}}
+  - {package-ecosystem: docker, directories: ["/", "/backend", "/ETL", "/frontend"], schedule: {interval: monthly}}
+  - {package-ecosystem: github-actions, directory: /, schedule: {interval: monthly}}

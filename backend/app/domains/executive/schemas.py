@@ -1,53 +1,47 @@
-"""
-Analytica — Executive Pydantic Schemas
-Response models for the executive dashboard endpoint.
-"""
-
 from pydantic import BaseModel
-from app.shared.schemas import KPICard, Insight
+
+from app.shared.schemas import Insight, KPICard, Scope
 
 
-class CustomerSnapshot(BaseModel):
-    """Repeat vs one-time customer breakdown."""
-    repeat_customers: int = 0
-    one_time_customers: int = 0
-    total_customers: int = 0
-    repeat_pct: float = 0.0
-
-
-class CategorySummary(BaseModel):
-    """Category performance summary for top-N display."""
-    product_category: str
-    total_revenue: float
-    total_orders: int
-    total_items_sold: int
-    average_item_price: float
-    revenue_share_pct: float = 0.0
-
-
-class StateSummary(BaseModel):
-    """State performance summary for top-N display."""
-    state_code: str
-    total_revenue: float
-    total_orders: int
-    total_customers: int
-    total_freight_cost: float
-
-
-class MonthlyDataPoint(BaseModel):
-    """Single month data point for trend charts."""
+class MonthlyPoint(BaseModel):
     order_month: str
     total_revenue: float
     total_orders: int
     total_customers: int
     average_order_value: float
+    complete: bool
+
+
+class CategoryMetric(BaseModel):
+    product_category: str
+    total_revenue: float
+    total_orders: int
+    total_items_sold: int
+    average_item_price: float
+    revenue_share_pct: float
+
+
+class StateMetric(BaseModel):
+    state_code: str
+    total_revenue: float
+    total_orders: int
+    total_customers: int
+    total_freight_cost: float
+    revenue_share_pct: float
+
+
+class CustomerSnapshot(BaseModel):
+    total_customers: int
+    repeat_customers: int
+    one_time_customers: int
+    repeat_pct: float
 
 
 class ExecutiveResponse(BaseModel):
-    """Aggregated executive dashboard response — one request, all data."""
+    scope: Scope
     kpis: dict[str, KPICard]
-    monthly_trend: list[MonthlyDataPoint]
-    top_categories: list[CategorySummary]
-    top_states: list[StateSummary]
+    monthly_trend: list[MonthlyPoint]
+    top_categories: list[CategoryMetric]
+    top_states: list[StateMetric]
     customer_snapshot: CustomerSnapshot
     insights: list[Insight]

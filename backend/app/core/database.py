@@ -1,33 +1,33 @@
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+"""Async MySQL access. Each query borrows its own pooled connection, so callers may gather them."""
+
+from collections.abc import Mapping
+from typing import Any
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings
 
-engine_kwargs = {
-    "pool_pre_ping": True,
-    "pool_timeout": 30,
-    "echo": False,
-}
-
-if settings.db_type != "sqlite":
-    engine_kwargs.update({
-        "pool_size": 10,
-        "max_overflow": 20,
-        "pool_recycle": 1800,
-    })
-
 engine = create_async_engine(
     settings.database_url,
-    **engine_kwargs
+    pool_size=settings.db_pool_size,
+    max_overflow=settings.db_max_overflow,
+    pool_timeout=10,
+    pool_recycle=1800,
+    pool_pre_ping=True,
+    connect_args={
+        "connect_timeout": 5,
+        "init_command": f"SET SESSION max_execution_time = {settings.db_query_timeout_ms}",
+    },
 )
 
 
-async_session_factory = async_sessionmaker(
-    engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-)
+async def fetch_all(sql: str, params: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+    async with engine.connect() as conn:
+        result = await conn.execute(text(sql), params or {})
+        return [dict(row) for row in result.mappings()]
 
 
-async def get_session() -> AsyncSession:
-    async with async_session_factory() as session:
-        yield session
+async def fetch_one(sql: str, params: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
+    rows = await fetch_all(sql, params)
+    return rows[0] if rows else None

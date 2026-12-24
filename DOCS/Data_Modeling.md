@@ -1,5 +1,7 @@
 # Data Warehouse Dimensional Modeling Strategy
 
+> **Status:** design document from the first version of the project, kept for reference. The [README](../README.md) and [project chronicle](PROJECT_CHRONICLE.md) describe the current system; targets such as "sub-2ms" are not measurements.
+
 > **Project:** Enterprise E-Commerce Analytics & ML Platform (Analytica 360)  
 > **Methodology:** Kimball Dimensional Modeling & Star Schema Design  
 > **Version:** 2.0 (Production)  

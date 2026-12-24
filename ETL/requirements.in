@@ -1,0 +1,6 @@
+#   uv pip compile ETL/requirements.in --universal --python-version 3.13 -o ETL/requirements.txt
+cryptography
+polars
+pymysql
+python-dotenv
+sqlalchemy

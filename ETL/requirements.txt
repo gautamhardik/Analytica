@@ -1,8 +1,18 @@
-polars>=1.0.0
-pyarrow>=18.0.0
-sqlalchemy>=2.0.0
-pymysql>=1.1.0
-python-dotenv>=1.0.1
-loguru>=0.7.2
-tqdm>=4.66.0
-typing-extensions>=4.12.2
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via cryptography
+cryptography==51.0.1
+    # via -r ETL/requirements.in
+polars==2.2.0
+    # via -r ETL/requirements.in
+polars-runtime-32==2.2.0
+    # via polars
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via cffi
+pymysql==1.2.4
+    # via -r ETL/requirements.in
+python-dotenv==1.2.4
+    # via -r ETL/requirements.in
+sqlalchemy==2.1.10
+    # via -r ETL/requirements.in
+typing-extensions==4.16.0
+    # via sqlalchemy

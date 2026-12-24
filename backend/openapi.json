@@ -1,0 +1,3639 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Analytica API",
+  "description": "Analytica API: read-only analytics over the Olist e-commerce warehouse.",
+  "version": "2.0.0"
+ },
+ "paths": {
+  "/api/v1/filters": {
+   "get": {
+    "tags": [
+     "Catalog"
+    ],
+    "summary": "Filters",
+    "description": "Every value the filters accept.",
+    "operationId": "filters_api_v1_filters_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_FilterOptions_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/search": {
+   "get": {
+    "tags": [
+     "Catalog"
+    ],
+    "summary": "Search",
+    "description": "Match months, states, categories and top sellers by name or code.",
+    "operationId": "search_api_v1_search_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 2,
+       "maxLength": 64,
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_SearchResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/executive": {
+   "get": {
+    "tags": [
+     "Executive"
+    ],
+    "summary": "Executive Dashboard",
+    "description": "Headline KPIs, monthly trend, top categories and states, and insights.",
+    "operationId": "executive_dashboard_api_v1_executive_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^([A-Z]{2}|unknown)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "name": "segment",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "repeat",
+          "vip"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Segment"
+      }
+     },
+     {
+      "name": "seller",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Seller"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_ExecutiveResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/executive-summary": {
+   "get": {
+    "tags": [
+     "Executive"
+    ],
+    "summary": "Executive Summary",
+    "description": "Written report assembled from every domain by fixed rules.",
+    "operationId": "executive_summary_api_v1_executive_summary_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^([A-Z]{2}|unknown)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "name": "segment",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "repeat",
+          "vip"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Segment"
+      }
+     },
+     {
+      "name": "seller",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Seller"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_ExecutiveReport_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sales": {
+   "get": {
+    "tags": [
+     "Sales"
+    ],
+    "summary": "Sales Analytics",
+    "description": "Revenue trend, every category and every state for the current filters.",
+    "operationId": "sales_analytics_api_v1_sales_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^([A-Z]{2}|unknown)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "name": "segment",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "repeat",
+          "vip"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Segment"
+      }
+     },
+     {
+      "name": "seller",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Seller"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_SalesResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/customers": {
+   "get": {
+    "tags": [
+     "Customers"
+    ],
+    "summary": "Customer Analytics",
+    "description": "Customer KPIs, spending tiers and top customers.",
+    "operationId": "customer_analytics_api_v1_customers_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^([A-Z]{2}|unknown)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "name": "segment",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "repeat",
+          "vip"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Segment"
+      }
+     },
+     {
+      "name": "seller",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Seller"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_CustomersResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/customers/segments-reconciliation": {
+   "get": {
+    "tags": [
+     "Customers"
+    ],
+    "summary": "Segments Reconciliation",
+    "description": "How the rule-based segments line up with the ML personas (whole platform).",
+    "operationId": "segments_reconciliation_api_v1_customers_segments_reconciliation_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_ReconciliationResponse_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/customers/{customer_id}": {
+   "get": {
+    "tags": [
+     "Customers"
+    ],
+    "summary": "Customer Profile",
+    "description": "One customer: segment, persona, spend and purchased categories.",
+    "operationId": "customer_profile_api_v1_customers__customer_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "customer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{32}$",
+       "title": "Customer Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_CustomerProfile_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products": {
+   "get": {
+    "tags": [
+     "Products & Sellers"
+    ],
+    "summary": "Products Analytics",
+    "description": "Category performance and the top 20 sellers.",
+    "operationId": "products_analytics_api_v1_products_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^([A-Z]{2}|unknown)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "name": "segment",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "repeat",
+          "vip"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Segment"
+      }
+     },
+     {
+      "name": "seller",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Seller"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_ProductsResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/geography": {
+   "get": {
+    "tags": [
+     "Geography"
+    ],
+    "summary": "Geography Analytics",
+    "description": "Revenue, orders, customers and freight for every state.",
+    "operationId": "geography_analytics_api_v1_geography_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^([A-Z]{2}|unknown)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "name": "segment",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "repeat",
+          "vip"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Segment"
+      }
+     },
+     {
+      "name": "seller",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Seller"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_GeographyResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/insights": {
+   "get": {
+    "tags": [
+     "Insights"
+    ],
+    "summary": "All Insights",
+    "description": "Insights from every domain, without repeats of the same headline.\n\nGeography compares states, so it has nothing to say about a view filtered to one state.",
+    "operationId": "all_insights_api_v1_insights_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^([A-Z]{2}|unknown)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "name": "segment",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "repeat",
+          "vip"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Segment"
+      }
+     },
+     {
+      "name": "seller",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Seller"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_InsightsResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/segmentation": {
+   "get": {
+    "tags": [
+     "Segmentation (ML)"
+    ],
+    "summary": "Segmentation",
+    "description": "K-Means personas, quality metrics and a sampled 3-D PCA projection (whole platform).",
+    "operationId": "segmentation_api_v1_segmentation_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_SegmentationResponse_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/forecasting": {
+   "get": {
+    "tags": [
+     "Forecasting (ML)"
+    ],
+    "summary": "Forecast",
+    "description": "Daily revenue forecast, its backtest and the models it was compared with (whole platform).",
+    "operationId": "forecast_api_v1_forecasting_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_ForecastResponse_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/forecasting/drift": {
+   "get": {
+    "tags": [
+     "Forecasting (ML)"
+    ],
+    "summary": "Drift",
+    "description": "Whether recent sales still resemble the training data.",
+    "operationId": "drift_api_v1_forecasting_drift_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_DriftReport_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/reports": {
+   "get": {
+    "tags": [
+     "Reports"
+    ],
+    "summary": "List Reports",
+    "description": "The report catalogue with column types.",
+    "operationId": "list_reports_api_v1_reports_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_ReportsListResponse_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/reports/{report_id}/data": {
+   "get": {
+    "tags": [
+     "Reports"
+    ],
+    "summary": "Report Data",
+    "description": "One page of a report.",
+    "operationId": "report_data_api_v1_reports__report_id__data_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "report_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Report Id"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100000,
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Page Size"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/APIResponse_ReportPage_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/reports/{report_id}/export": {
+   "get": {
+    "tags": [
+     "Reports"
+    ],
+    "summary": "Export Report",
+    "description": "The complete report as CSV.",
+    "operationId": "export_report_api_v1_reports__report_id__export_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "report_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Report Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/health/live": {
+   "get": {
+    "tags": [
+     "System"
+    ],
+    "summary": "Live",
+    "description": "The process is up.",
+    "operationId": "live_api_v1_health_live_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object",
+         "title": "Response Live Api V1 Health Live Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/health": {
+   "get": {
+    "tags": [
+     "System"
+    ],
+    "summary": "Health",
+    "description": "Ready to serve: 503 until the database answers and the derived tables exist.",
+    "operationId": "health_api_v1_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "APIResponse_CustomerProfile_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/CustomerProfile"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[CustomerProfile]"
+   },
+   "APIResponse_CustomersResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/CustomersResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[CustomersResponse]"
+   },
+   "APIResponse_DriftReport_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/DriftReport"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[DriftReport]"
+   },
+   "APIResponse_ExecutiveReport_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/ExecutiveReport"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[ExecutiveReport]"
+   },
+   "APIResponse_ExecutiveResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/ExecutiveResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[ExecutiveResponse]"
+   },
+   "APIResponse_FilterOptions_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/FilterOptions"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[FilterOptions]"
+   },
+   "APIResponse_ForecastResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/ForecastResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[ForecastResponse]"
+   },
+   "APIResponse_GeographyResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/GeographyResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[GeographyResponse]"
+   },
+   "APIResponse_InsightsResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/InsightsResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[InsightsResponse]"
+   },
+   "APIResponse_ProductsResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/ProductsResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[ProductsResponse]"
+   },
+   "APIResponse_ReconciliationResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/ReconciliationResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[ReconciliationResponse]"
+   },
+   "APIResponse_ReportPage_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/ReportPage"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[ReportPage]"
+   },
+   "APIResponse_ReportsListResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/ReportsListResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[ReportsListResponse]"
+   },
+   "APIResponse_SalesResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/SalesResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[SalesResponse]"
+   },
+   "APIResponse_SearchResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/SearchResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[SearchResponse]"
+   },
+   "APIResponse_SegmentationResponse_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/SegmentationResponse"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "default": "OK"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "APIResponse[SegmentationResponse]"
+   },
+   "BacktestFold": {
+    "properties": {
+     "start": {
+      "type": "string",
+      "title": "Start"
+     },
+     "end": {
+      "type": "string",
+      "title": "End"
+     },
+     "wape": {
+      "type": "number",
+      "title": "Wape"
+     },
+     "mae": {
+      "type": "number",
+      "title": "Mae"
+     },
+     "actual_total": {
+      "type": "number",
+      "title": "Actual Total"
+     },
+     "predicted_total": {
+      "type": "number",
+      "title": "Predicted Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "start",
+     "end",
+     "wape",
+     "mae",
+     "actual_total",
+     "predicted_total"
+    ],
+    "title": "BacktestFold"
+   },
+   "CandidateResult": {
+    "properties": {
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "validation_wape": {
+      "type": "number",
+      "title": "Validation Wape"
+     },
+     "test_wape": {
+      "type": "number",
+      "title": "Test Wape"
+     },
+     "test_mae": {
+      "type": "number",
+      "title": "Test Mae"
+     }
+    },
+    "type": "object",
+    "required": [
+     "model",
+     "validation_wape",
+     "test_wape",
+     "test_mae"
+    ],
+    "title": "CandidateResult"
+   },
+   "CategoryMetric": {
+    "properties": {
+     "product_category": {
+      "type": "string",
+      "title": "Product Category"
+     },
+     "total_revenue": {
+      "type": "number",
+      "title": "Total Revenue"
+     },
+     "total_orders": {
+      "type": "integer",
+      "title": "Total Orders"
+     },
+     "total_items_sold": {
+      "type": "integer",
+      "title": "Total Items Sold"
+     },
+     "average_item_price": {
+      "type": "number",
+      "title": "Average Item Price"
+     },
+     "revenue_share_pct": {
+      "type": "number",
+      "title": "Revenue Share Pct"
+     }
+    },
+    "type": "object",
+    "required": [
+     "product_category",
+     "total_revenue",
+     "total_orders",
+     "total_items_sold",
+     "average_item_price",
+     "revenue_share_pct"
+    ],
+    "title": "CategoryMetric"
+   },
+   "ClusterPoint": {
+    "properties": {
+     "pc1": {
+      "type": "number",
+      "title": "Pc1"
+     },
+     "pc2": {
+      "type": "number",
+      "title": "Pc2"
+     },
+     "pc3": {
+      "type": "number",
+      "title": "Pc3"
+     },
+     "cluster_id": {
+      "type": "integer",
+      "title": "Cluster Id"
+     },
+     "confidence": {
+      "type": "number",
+      "title": "Confidence"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pc1",
+     "pc2",
+     "pc3",
+     "cluster_id",
+     "confidence"
+    ],
+    "title": "ClusterPoint"
+   },
+   "CustomerProfile": {
+    "properties": {
+     "customer_unique_id": {
+      "type": "string",
+      "title": "Customer Unique Id"
+     },
+     "segment": {
+      "type": "string",
+      "title": "Segment"
+     },
+     "persona": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Persona"
+     },
+     "cluster_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cluster Id"
+     },
+     "confidence_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence Score"
+     },
+     "total_revenue": {
+      "type": "number",
+      "title": "Total Revenue"
+     },
+     "total_orders": {
+      "type": "integer",
+      "title": "Total Orders"
+     },
+     "last_order_date": {
+      "type": "string",
+      "title": "Last Order Date"
+     },
+     "purchased_categories": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Purchased Categories"
+     }
+    },
+    "type": "object",
+    "required": [
+     "customer_unique_id",
+     "segment",
+     "persona",
+     "cluster_id",
+     "confidence_score",
+     "total_revenue",
+     "total_orders",
+     "last_order_date",
+     "purchased_categories"
+    ],
+    "title": "CustomerProfile"
+   },
+   "CustomerSnapshot": {
+    "properties": {
+     "total_customers": {
+      "type": "integer",
+      "title": "Total Customers"
+     },
+     "repeat_customers": {
+      "type": "integer",
+      "title": "Repeat Customers"
+     },
+     "one_time_customers": {
+      "type": "integer",
+      "title": "One Time Customers"
+     },
+     "repeat_pct": {
+      "type": "number",
+      "title": "Repeat Pct"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total_customers",
+     "repeat_customers",
+     "one_time_customers",
+     "repeat_pct"
+    ],
+    "title": "CustomerSnapshot"
+   },
+   "CustomersResponse": {
+    "properties": {
+     "scope": {
+      "$ref": "#/components/schemas/Scope"
+     },
+     "kpis": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/KPICard"
+      },
+      "type": "object",
+      "title": "Kpis"
+     },
+     "snapshot": {
+      "$ref": "#/components/schemas/CustomerSnapshot"
+     },
+     "spending_tiers": {
+      "items": {
+       "$ref": "#/components/schemas/SpendingTier"
+      },
+      "type": "array",
+      "title": "Spending Tiers"
+     },
+     "top_customers": {
+      "items": {
+       "$ref": "#/components/schemas/TopCustomer"
+      },
+      "type": "array",
+      "title": "Top Customers"
+     },
+     "insights": {
+      "items": {
+       "$ref": "#/components/schemas/Insight"
+      },
+      "type": "array",
+      "title": "Insights"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "kpis",
+     "snapshot",
+     "spending_tiers",
+     "top_customers",
+     "insights"
+    ],
+    "title": "CustomersResponse"
+   },
+   "DailyBacktest": {
+    "properties": {
+     "date": {
+      "type": "string",
+      "title": "Date"
+     },
+     "actual": {
+      "type": "number",
+      "title": "Actual"
+     },
+     "predicted": {
+      "type": "number",
+      "title": "Predicted"
+     },
+     "lower": {
+      "type": "number",
+      "title": "Lower"
+     },
+     "upper": {
+      "type": "number",
+      "title": "Upper"
+     }
+    },
+    "type": "object",
+    "required": [
+     "date",
+     "actual",
+     "predicted",
+     "lower",
+     "upper"
+    ],
+    "title": "DailyBacktest"
+   },
+   "DailyForecast": {
+    "properties": {
+     "date": {
+      "type": "string",
+      "title": "Date"
+     },
+     "forecast": {
+      "type": "number",
+      "title": "Forecast"
+     },
+     "lower": {
+      "type": "number",
+      "title": "Lower"
+     },
+     "upper": {
+      "type": "number",
+      "title": "Upper"
+     }
+    },
+    "type": "object",
+    "required": [
+     "date",
+     "forecast",
+     "lower",
+     "upper"
+    ],
+    "title": "DailyForecast"
+   },
+   "DomainInsight": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "positive",
+       "neutral",
+       "warning",
+       "critical"
+      ],
+      "title": "Severity"
+     },
+     "domain": {
+      "type": "string",
+      "enum": [
+       "Executive",
+       "Sales",
+       "Customers",
+       "Products",
+       "Geography"
+      ],
+      "title": "Domain"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "detail",
+     "severity",
+     "domain"
+    ],
+    "title": "DomainInsight"
+   },
+   "DriftFeature": {
+    "properties": {
+     "feature": {
+      "type": "string",
+      "title": "Feature"
+     },
+     "train_mean": {
+      "type": "number",
+      "title": "Train Mean"
+     },
+     "recent_mean": {
+      "type": "number",
+      "title": "Recent Mean"
+     },
+     "z_score": {
+      "type": "number",
+      "title": "Z Score"
+     }
+    },
+    "type": "object",
+    "required": [
+     "feature",
+     "train_mean",
+     "recent_mean",
+     "z_score"
+    ],
+    "title": "DriftFeature"
+   },
+   "DriftReport": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "healthy",
+       "watch",
+       "drifted",
+       "unavailable"
+      ],
+      "title": "Status"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "window_days": {
+      "type": "integer",
+      "title": "Window Days"
+     },
+     "window_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Window End"
+     },
+     "trained_through": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trained Through"
+     },
+     "new_days_since_training": {
+      "type": "integer",
+      "title": "New Days Since Training",
+      "default": 0
+     },
+     "watch_threshold": {
+      "type": "number",
+      "title": "Watch Threshold"
+     },
+     "drift_threshold": {
+      "type": "number",
+      "title": "Drift Threshold"
+     },
+     "features_checked": {
+      "type": "integer",
+      "title": "Features Checked",
+      "default": 0
+     },
+     "features_watch": {
+      "type": "integer",
+      "title": "Features Watch",
+      "default": 0
+     },
+     "features_drifted": {
+      "type": "integer",
+      "title": "Features Drifted",
+      "default": 0
+     },
+     "top_features": {
+      "items": {
+       "$ref": "#/components/schemas/DriftFeature"
+      },
+      "type": "array",
+      "title": "Top Features",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "message",
+     "window_days",
+     "watch_threshold",
+     "drift_threshold"
+    ],
+    "title": "DriftReport"
+   },
+   "ExecutiveReport": {
+    "properties": {
+     "scope": {
+      "$ref": "#/components/schemas/Scope"
+     },
+     "generated_at": {
+      "type": "string",
+      "title": "Generated At"
+     },
+     "executive_summary": {
+      "type": "string",
+      "title": "Executive Summary"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/ReportSection"
+      },
+      "type": "array",
+      "title": "Sections"
+     },
+     "key_risks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Key Risks"
+     },
+     "opportunities": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Opportunities"
+     },
+     "overall_sentiment": {
+      "type": "string",
+      "enum": [
+       "positive",
+       "neutral",
+       "warning"
+      ],
+      "title": "Overall Sentiment"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "generated_at",
+     "executive_summary",
+     "sections",
+     "key_risks",
+     "opportunities",
+     "overall_sentiment"
+    ],
+    "title": "ExecutiveReport"
+   },
+   "ExecutiveResponse": {
+    "properties": {
+     "scope": {
+      "$ref": "#/components/schemas/Scope"
+     },
+     "kpis": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/KPICard"
+      },
+      "type": "object",
+      "title": "Kpis"
+     },
+     "monthly_trend": {
+      "items": {
+       "$ref": "#/components/schemas/MonthlyPoint"
+      },
+      "type": "array",
+      "title": "Monthly Trend"
+     },
+     "top_categories": {
+      "items": {
+       "$ref": "#/components/schemas/CategoryMetric"
+      },
+      "type": "array",
+      "title": "Top Categories"
+     },
+     "top_states": {
+      "items": {
+       "$ref": "#/components/schemas/StateMetric"
+      },
+      "type": "array",
+      "title": "Top States"
+     },
+     "customer_snapshot": {
+      "$ref": "#/components/schemas/CustomerSnapshot"
+     },
+     "insights": {
+      "items": {
+       "$ref": "#/components/schemas/Insight"
+      },
+      "type": "array",
+      "title": "Insights"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "kpis",
+     "monthly_trend",
+     "top_categories",
+     "top_states",
+     "customer_snapshot",
+     "insights"
+    ],
+    "title": "ExecutiveResponse"
+   },
+   "FeatureImportance": {
+    "properties": {
+     "feature": {
+      "type": "string",
+      "title": "Feature"
+     },
+     "importance_pct": {
+      "type": "number",
+      "title": "Importance Pct"
+     }
+    },
+    "type": "object",
+    "required": [
+     "feature",
+     "importance_pct"
+    ],
+    "title": "FeatureImportance"
+   },
+   "FilterOptions": {
+    "properties": {
+     "months": {
+      "items": {
+       "$ref": "#/components/schemas/Month"
+      },
+      "type": "array",
+      "title": "Months"
+     },
+     "states": {
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      },
+      "type": "array",
+      "title": "States"
+     },
+     "categories": {
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      },
+      "type": "array",
+      "title": "Categories"
+     },
+     "segments": {
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      },
+      "type": "array",
+      "title": "Segments"
+     },
+     "sellers": {
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      },
+      "type": "array",
+      "title": "Sellers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "months",
+     "states",
+     "categories",
+     "segments",
+     "sellers"
+    ],
+    "title": "FilterOptions"
+   },
+   "ForecastMetadata": {
+    "properties": {
+     "algorithm": {
+      "type": "string",
+      "title": "Algorithm"
+     },
+     "model_version": {
+      "type": "string",
+      "title": "Model Version"
+     },
+     "training_date": {
+      "type": "string",
+      "title": "Training Date"
+     },
+     "history_start": {
+      "type": "string",
+      "title": "History Start"
+     },
+     "data_cutoff": {
+      "type": "string",
+      "title": "Data Cutoff"
+     },
+     "forecast_start": {
+      "type": "string",
+      "title": "Forecast Start"
+     },
+     "forecast_end": {
+      "type": "string",
+      "title": "Forecast End"
+     },
+     "horizon_days": {
+      "type": "integer",
+      "title": "Horizon Days"
+     },
+     "features": {
+      "type": "integer",
+      "title": "Features"
+     },
+     "test_wape": {
+      "type": "number",
+      "title": "Test Wape"
+     },
+     "test_mae": {
+      "type": "number",
+      "title": "Test Mae"
+     },
+     "baseline_model": {
+      "type": "string",
+      "title": "Baseline Model"
+     },
+     "baseline_test_wape": {
+      "type": "number",
+      "title": "Baseline Test Wape"
+     },
+     "interval_coverage_90": {
+      "type": "number",
+      "title": "Interval Coverage 90"
+     },
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/CandidateResult"
+      },
+      "type": "array",
+      "title": "Candidates"
+     },
+     "folds": {
+      "items": {
+       "$ref": "#/components/schemas/BacktestFold"
+      },
+      "type": "array",
+      "title": "Folds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "algorithm",
+     "model_version",
+     "training_date",
+     "history_start",
+     "data_cutoff",
+     "forecast_start",
+     "forecast_end",
+     "horizon_days",
+     "features",
+     "test_wape",
+     "test_mae",
+     "baseline_model",
+     "baseline_test_wape",
+     "interval_coverage_90",
+     "candidates",
+     "folds"
+    ],
+    "title": "ForecastMetadata"
+   },
+   "ForecastResponse": {
+    "properties": {
+     "metadata": {
+      "$ref": "#/components/schemas/ForecastMetadata"
+     },
+     "monthly": {
+      "items": {
+       "$ref": "#/components/schemas/MonthlyForecast"
+      },
+      "type": "array",
+      "title": "Monthly"
+     },
+     "daily_test": {
+      "items": {
+       "$ref": "#/components/schemas/DailyBacktest"
+      },
+      "type": "array",
+      "title": "Daily Test"
+     },
+     "daily_forecast": {
+      "items": {
+       "$ref": "#/components/schemas/DailyForecast"
+      },
+      "type": "array",
+      "title": "Daily Forecast"
+     },
+     "top_features": {
+      "items": {
+       "$ref": "#/components/schemas/FeatureImportance"
+      },
+      "type": "array",
+      "title": "Top Features"
+     }
+    },
+    "type": "object",
+    "required": [
+     "metadata",
+     "monthly",
+     "daily_test",
+     "daily_forecast",
+     "top_features"
+    ],
+    "title": "ForecastResponse"
+   },
+   "GeographyResponse": {
+    "properties": {
+     "scope": {
+      "$ref": "#/components/schemas/Scope"
+     },
+     "kpis": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/KPICard"
+      },
+      "type": "object",
+      "title": "Kpis"
+     },
+     "states": {
+      "items": {
+       "$ref": "#/components/schemas/StateMetric"
+      },
+      "type": "array",
+      "title": "States"
+     },
+     "insights": {
+      "items": {
+       "$ref": "#/components/schemas/Insight"
+      },
+      "type": "array",
+      "title": "Insights"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "kpis",
+     "states",
+     "insights"
+    ],
+    "title": "GeographyResponse"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Health": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "database": {
+      "type": "string",
+      "title": "Database"
+     },
+     "warehouse": {
+      "type": "string",
+      "title": "Warehouse"
+     },
+     "cache": {
+      "type": "string",
+      "title": "Cache"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "database",
+     "warehouse",
+     "cache",
+     "version"
+    ],
+    "title": "Health"
+   },
+   "Insight": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "positive",
+       "neutral",
+       "warning",
+       "critical"
+      ],
+      "title": "Severity"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "detail",
+     "severity"
+    ],
+    "title": "Insight"
+   },
+   "InsightsResponse": {
+    "properties": {
+     "scope": {
+      "$ref": "#/components/schemas/Scope"
+     },
+     "insights": {
+      "items": {
+       "$ref": "#/components/schemas/DomainInsight"
+      },
+      "type": "array",
+      "title": "Insights"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "insights"
+    ],
+    "title": "InsightsResponse"
+   },
+   "KPICard": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "formatted": {
+      "type": "string",
+      "title": "Formatted"
+     },
+     "change_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Pct"
+     },
+     "change_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Label",
+      "description": "Which periods change_pct compares"
+     },
+     "trend": {
+      "type": "string",
+      "enum": [
+       "up",
+       "down",
+       "neutral"
+      ],
+      "title": "Trend",
+      "default": "neutral"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "value",
+     "formatted"
+    ],
+    "title": "KPICard"
+   },
+   "Month": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "orders": {
+      "type": "integer",
+      "title": "Orders"
+     },
+     "complete": {
+      "type": "boolean",
+      "title": "Complete"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "orders",
+     "complete"
+    ],
+    "title": "Month"
+   },
+   "MonthlyForecast": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "observed_revenue": {
+      "type": "number",
+      "title": "Observed Revenue"
+     },
+     "forecast_revenue": {
+      "type": "number",
+      "title": "Forecast Revenue"
+     },
+     "days_observed": {
+      "type": "integer",
+      "title": "Days Observed"
+     },
+     "days_forecast": {
+      "type": "integer",
+      "title": "Days Forecast"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "observed_revenue",
+     "forecast_revenue",
+     "days_observed",
+     "days_forecast"
+    ],
+    "title": "MonthlyForecast"
+   },
+   "MonthlyPoint": {
+    "properties": {
+     "order_month": {
+      "type": "string",
+      "title": "Order Month"
+     },
+     "total_revenue": {
+      "type": "number",
+      "title": "Total Revenue"
+     },
+     "total_orders": {
+      "type": "integer",
+      "title": "Total Orders"
+     },
+     "total_customers": {
+      "type": "integer",
+      "title": "Total Customers"
+     },
+     "average_order_value": {
+      "type": "number",
+      "title": "Average Order Value"
+     },
+     "complete": {
+      "type": "boolean",
+      "title": "Complete"
+     }
+    },
+    "type": "object",
+    "required": [
+     "order_month",
+     "total_revenue",
+     "total_orders",
+     "total_customers",
+     "average_order_value",
+     "complete"
+    ],
+    "title": "MonthlyPoint"
+   },
+   "Option": {
+    "properties": {
+     "value": {
+      "type": "string",
+      "title": "Value"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "hint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hint"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "label"
+    ],
+    "title": "Option"
+   },
+   "Pagination": {
+    "properties": {
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "page_size": {
+      "type": "integer",
+      "title": "Page Size"
+     },
+     "total_items": {
+      "type": "integer",
+      "title": "Total Items"
+     },
+     "total_pages": {
+      "type": "integer",
+      "title": "Total Pages"
+     }
+    },
+    "type": "object",
+    "required": [
+     "page",
+     "page_size",
+     "total_items",
+     "total_pages"
+    ],
+    "title": "Pagination"
+   },
+   "Persona": {
+    "properties": {
+     "cluster_id": {
+      "type": "integer",
+      "title": "Cluster Id"
+     },
+     "persona": {
+      "type": "string",
+      "title": "Persona"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "customer_count": {
+      "type": "integer",
+      "title": "Customer Count"
+     },
+     "customer_share_pct": {
+      "type": "number",
+      "title": "Customer Share Pct"
+     },
+     "total_revenue": {
+      "type": "number",
+      "title": "Total Revenue"
+     },
+     "revenue_share_pct": {
+      "type": "number",
+      "title": "Revenue Share Pct"
+     },
+     "avg_revenue": {
+      "type": "number",
+      "title": "Avg Revenue"
+     },
+     "avg_order_value": {
+      "type": "number",
+      "title": "Avg Order Value"
+     },
+     "avg_orders": {
+      "type": "number",
+      "title": "Avg Orders"
+     },
+     "avg_items": {
+      "type": "number",
+      "title": "Avg Items"
+     },
+     "avg_recency_days": {
+      "type": "number",
+      "title": "Avg Recency Days"
+     },
+     "avg_confidence": {
+      "type": "number",
+      "title": "Avg Confidence"
+     },
+     "top_categories": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Top Categories"
+     },
+     "recommended_action": {
+      "type": "string",
+      "title": "Recommended Action"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cluster_id",
+     "persona",
+     "description",
+     "customer_count",
+     "customer_share_pct",
+     "total_revenue",
+     "revenue_share_pct",
+     "avg_revenue",
+     "avg_order_value",
+     "avg_orders",
+     "avg_items",
+     "avg_recency_days",
+     "avg_confidence",
+     "top_categories",
+     "recommended_action"
+    ],
+    "title": "Persona"
+   },
+   "ProductsResponse": {
+    "properties": {
+     "scope": {
+      "$ref": "#/components/schemas/Scope"
+     },
+     "kpis": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/KPICard"
+      },
+      "type": "object",
+      "title": "Kpis"
+     },
+     "categories": {
+      "items": {
+       "$ref": "#/components/schemas/CategoryMetric"
+      },
+      "type": "array",
+      "title": "Categories"
+     },
+     "top_sellers": {
+      "items": {
+       "$ref": "#/components/schemas/SellerMetric"
+      },
+      "type": "array",
+      "title": "Top Sellers"
+     },
+     "insights": {
+      "items": {
+       "$ref": "#/components/schemas/Insight"
+      },
+      "type": "array",
+      "title": "Insights"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "kpis",
+     "categories",
+     "top_sellers",
+     "insights"
+    ],
+    "title": "ProductsResponse"
+   },
+   "ReconciliationCell": {
+    "properties": {
+     "rule_segment": {
+      "type": "string",
+      "title": "Rule Segment"
+     },
+     "persona": {
+      "type": "string",
+      "title": "Persona"
+     },
+     "customer_count": {
+      "type": "integer",
+      "title": "Customer Count"
+     },
+     "avg_confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Confidence"
+     },
+     "avg_lifetime_revenue": {
+      "type": "number",
+      "title": "Avg Lifetime Revenue"
+     },
+     "avg_orders": {
+      "type": "number",
+      "title": "Avg Orders"
+     },
+     "rule_share_within_persona": {
+      "type": "number",
+      "title": "Rule Share Within Persona"
+     },
+     "persona_share_within_rule": {
+      "type": "number",
+      "title": "Persona Share Within Rule"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rule_segment",
+     "persona",
+     "customer_count",
+     "avg_confidence",
+     "avg_lifetime_revenue",
+     "avg_orders",
+     "rule_share_within_persona",
+     "persona_share_within_rule"
+    ],
+    "title": "ReconciliationCell"
+   },
+   "ReconciliationResponse": {
+    "properties": {
+     "matrix": {
+      "items": {
+       "$ref": "#/components/schemas/ReconciliationCell"
+      },
+      "type": "array",
+      "title": "Matrix"
+     },
+     "personas": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Personas"
+     },
+     "segment_totals": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Segment Totals"
+     },
+     "overall_agreement": {
+      "type": "number",
+      "title": "Overall Agreement"
+     }
+    },
+    "type": "object",
+    "required": [
+     "matrix",
+     "personas",
+     "segment_totals",
+     "overall_agreement"
+    ],
+    "title": "ReconciliationResponse",
+    "description": "Rule-based segments (new / repeat / vip) crossed with the ML personas."
+   },
+   "ReportColumn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "text",
+       "integer",
+       "money",
+       "boolean",
+       "date"
+      ],
+      "title": "Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "label",
+     "type"
+    ],
+    "title": "ReportColumn"
+   },
+   "ReportDefinition": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/ReportColumn"
+      },
+      "type": "array",
+      "title": "Columns"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "description",
+     "category",
+     "columns"
+    ],
+    "title": "ReportDefinition"
+   },
+   "ReportPage": {
+    "properties": {
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/ReportColumn"
+      },
+      "type": "array",
+      "title": "Columns"
+     },
+     "rows": {
+      "items": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Rows"
+     },
+     "pagination": {
+      "$ref": "#/components/schemas/Pagination"
+     }
+    },
+    "type": "object",
+    "required": [
+     "columns",
+     "rows",
+     "pagination"
+    ],
+    "title": "ReportPage"
+   },
+   "ReportSection": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "sentiment": {
+      "type": "string",
+      "enum": [
+       "positive",
+       "neutral",
+       "warning"
+      ],
+      "title": "Sentiment"
+     },
+     "metrics": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Metrics"
+     },
+     "recommendation": {
+      "type": "string",
+      "title": "Recommendation"
+     },
+     "platform_wide": {
+      "type": "boolean",
+      "title": "Platform Wide",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "summary",
+     "sentiment",
+     "metrics",
+     "recommendation"
+    ],
+    "title": "ReportSection"
+   },
+   "ReportsListResponse": {
+    "properties": {
+     "reports": {
+      "items": {
+       "$ref": "#/components/schemas/ReportDefinition"
+      },
+      "type": "array",
+      "title": "Reports"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reports"
+    ],
+    "title": "ReportsListResponse"
+   },
+   "SalesResponse": {
+    "properties": {
+     "scope": {
+      "$ref": "#/components/schemas/Scope"
+     },
+     "kpis": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/KPICard"
+      },
+      "type": "object",
+      "title": "Kpis"
+     },
+     "monthly_trend": {
+      "items": {
+       "$ref": "#/components/schemas/MonthlyPoint"
+      },
+      "type": "array",
+      "title": "Monthly Trend"
+     },
+     "categories": {
+      "items": {
+       "$ref": "#/components/schemas/CategoryMetric"
+      },
+      "type": "array",
+      "title": "Categories"
+     },
+     "sales_by_state": {
+      "items": {
+       "$ref": "#/components/schemas/StateMetric"
+      },
+      "type": "array",
+      "title": "Sales By State"
+     },
+     "insights": {
+      "items": {
+       "$ref": "#/components/schemas/Insight"
+      },
+      "type": "array",
+      "title": "Insights"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "kpis",
+     "monthly_trend",
+     "categories",
+     "sales_by_state",
+     "insights"
+    ],
+    "title": "SalesResponse"
+   },
+   "Scope": {
+    "properties": {
+     "applied": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Applied",
+      "default": {}
+     },
+     "ignored": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Ignored",
+      "default": []
+     }
+    },
+    "type": "object",
+    "title": "Scope",
+    "description": "Which filters shaped a response, and which were sent but do not apply to it."
+   },
+   "SearchResponse": {
+    "properties": {
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/SearchResult"
+      },
+      "type": "array",
+      "title": "Results"
+     }
+    },
+    "type": "object",
+    "required": [
+     "results"
+    ],
+    "title": "SearchResponse"
+   },
+   "SearchResult": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "month",
+       "state",
+       "category",
+       "seller"
+      ],
+      "title": "Kind"
+     },
+     "value": {
+      "type": "string",
+      "title": "Value"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "value",
+     "label"
+    ],
+    "title": "SearchResult"
+   },
+   "SegmentationMetadata": {
+    "properties": {
+     "model_version": {
+      "type": "string",
+      "title": "Model Version"
+     },
+     "training_date": {
+      "type": "string",
+      "title": "Training Date"
+     },
+     "reference_date": {
+      "type": "string",
+      "title": "Reference Date"
+     },
+     "total_customers": {
+      "type": "integer",
+      "title": "Total Customers"
+     },
+     "clusters": {
+      "type": "integer",
+      "title": "Clusters"
+     },
+     "silhouette_score": {
+      "type": "number",
+      "title": "Silhouette Score"
+     },
+     "davies_bouldin": {
+      "type": "number",
+      "title": "Davies Bouldin"
+     },
+     "calinski_harabasz": {
+      "type": "number",
+      "title": "Calinski Harabasz"
+     },
+     "stability_ari": {
+      "type": "number",
+      "title": "Stability Ari"
+     }
+    },
+    "type": "object",
+    "required": [
+     "model_version",
+     "training_date",
+     "reference_date",
+     "total_customers",
+     "clusters",
+     "silhouette_score",
+     "davies_bouldin",
+     "calinski_harabasz",
+     "stability_ari"
+    ],
+    "title": "SegmentationMetadata"
+   },
+   "SegmentationResponse": {
+    "properties": {
+     "metadata": {
+      "$ref": "#/components/schemas/SegmentationMetadata"
+     },
+     "personas": {
+      "items": {
+       "$ref": "#/components/schemas/Persona"
+      },
+      "type": "array",
+      "title": "Personas"
+     },
+     "projection": {
+      "items": {
+       "$ref": "#/components/schemas/ClusterPoint"
+      },
+      "type": "array",
+      "title": "Projection"
+     }
+    },
+    "type": "object",
+    "required": [
+     "metadata",
+     "personas",
+     "projection"
+    ],
+    "title": "SegmentationResponse"
+   },
+   "SellerMetric": {
+    "properties": {
+     "seller_id": {
+      "type": "string",
+      "title": "Seller Id"
+     },
+     "seller_city": {
+      "type": "string",
+      "title": "Seller City"
+     },
+     "seller_state": {
+      "type": "string",
+      "title": "Seller State"
+     },
+     "orders_fulfilled": {
+      "type": "integer",
+      "title": "Orders Fulfilled"
+     },
+     "items_sold": {
+      "type": "integer",
+      "title": "Items Sold"
+     },
+     "total_revenue_generated": {
+      "type": "number",
+      "title": "Total Revenue Generated"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seller_id",
+     "seller_city",
+     "seller_state",
+     "orders_fulfilled",
+     "items_sold",
+     "total_revenue_generated"
+    ],
+    "title": "SellerMetric"
+   },
+   "SpendingTier": {
+    "properties": {
+     "tier": {
+      "type": "string",
+      "title": "Tier"
+     },
+     "customer_count": {
+      "type": "integer",
+      "title": "Customer Count"
+     },
+     "tier_revenue": {
+      "type": "number",
+      "title": "Tier Revenue"
+     },
+     "avg_spend": {
+      "type": "number",
+      "title": "Avg Spend"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tier",
+     "customer_count",
+     "tier_revenue",
+     "avg_spend"
+    ],
+    "title": "SpendingTier"
+   },
+   "StateMetric": {
+    "properties": {
+     "state_code": {
+      "type": "string",
+      "title": "State Code"
+     },
+     "total_revenue": {
+      "type": "number",
+      "title": "Total Revenue"
+     },
+     "total_orders": {
+      "type": "integer",
+      "title": "Total Orders"
+     },
+     "total_customers": {
+      "type": "integer",
+      "title": "Total Customers"
+     },
+     "total_freight_cost": {
+      "type": "number",
+      "title": "Total Freight Cost"
+     },
+     "revenue_share_pct": {
+      "type": "number",
+      "title": "Revenue Share Pct"
+     }
+    },
+    "type": "object",
+    "required": [
+     "state_code",
+     "total_revenue",
+     "total_orders",
+     "total_customers",
+     "total_freight_cost",
+     "revenue_share_pct"
+    ],
+    "title": "StateMetric"
+   },
+   "TopCustomer": {
+    "properties": {
+     "customer_unique_id": {
+      "type": "string",
+      "title": "Customer Unique Id"
+     },
+     "lifetime_revenue": {
+      "type": "number",
+      "title": "Lifetime Revenue"
+     },
+     "total_orders": {
+      "type": "integer",
+      "title": "Total Orders"
+     },
+     "total_items_purchased": {
+      "type": "integer",
+      "title": "Total Items Purchased"
+     },
+     "average_order_value": {
+      "type": "number",
+      "title": "Average Order Value"
+     },
+     "is_repeat_customer": {
+      "type": "boolean",
+      "title": "Is Repeat Customer"
+     }
+    },
+    "type": "object",
+    "required": [
+     "customer_unique_id",
+     "lifetime_revenue",
+     "total_orders",
+     "total_items_purchased",
+     "average_order_value",
+     "is_repeat_customer"
+    ],
+    "title": "TopCustomer"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ }
+}

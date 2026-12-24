@@ -1,0 +1,22 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "backend"]
+addopts = "-ra --strict-markers"
+markers = ["integration: needs a MySQL server (set TEST_DB_HOST, see tests/api/conftest.py)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["NOTEBOOKS", "legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "C4", "PT", "RET", "SIM", "RUF"]
+# S608: SQL is assembled only from constants; every user value is a bound parameter.
+ignore = ["S608", "S101", "RUF001", "RUF002", "PT018"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "ETL", "ML"]
+combine-as-imports = true
+
+[tool.ruff.format]
+quote-style = "double"

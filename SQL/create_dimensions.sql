@@ -3,23 +3,13 @@
 -- Dimension Tables
 -- =============================================================================
 
-USE brazilian_ecommerce_dw;
-
--- =============================================================================
--- Drop Tables (Development Only)
--- =============================================================================
-
-DROP TABLE IF EXISTS dim_product;
-DROP TABLE IF EXISTS dim_customer;
-DROP TABLE IF EXISTS dim_seller;
-DROP TABLE IF EXISTS dim_geography;
-DROP TABLE IF EXISTS dim_date;
+-- Run against the target schema: mysql <database> < SQL/create_dimensions.sql
 
 -- =============================================================================
 -- Geography Dimension
 -- =============================================================================
 
-CREATE TABLE dim_geography (
+CREATE TABLE IF NOT EXISTS dim_geography (
     geography_key INT AUTO_INCREMENT PRIMARY KEY COMMENT 'Warehouse surrogate key',
     zip_code_prefix INT NOT NULL,
     city_name VARCHAR(100) NOT NULL,
@@ -28,7 +18,8 @@ CREATE TABLE dim_geography (
     longitude DECIMAL(11, 8),
     etl_created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     etl_updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uk_geography (zip_code_prefix, city_name, state_code),
+    UNIQUE KEY uk_geography (zip_code_prefix),
+    INDEX idx_geography_state (state_code),
     CHECK (state_code REGEXP '^[A-Z]{2}$'),
     CHECK (zip_code_prefix >= 0)
 )
@@ -41,7 +32,7 @@ COLLATE = utf8mb4_unicode_ci;
 -- Customer Dimension
 -- =============================================================================
 
-CREATE TABLE dim_customer (
+CREATE TABLE IF NOT EXISTS dim_customer (
     customer_key INT AUTO_INCREMENT PRIMARY KEY COMMENT 'Warehouse surrogate key',
     customer_id VARCHAR(50) NOT NULL COMMENT 'Original customer identifier from Olist',
     customer_unique_id VARCHAR(50) NOT NULL,
@@ -49,6 +40,7 @@ CREATE TABLE dim_customer (
     etl_created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     etl_updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uk_customer_id UNIQUE (customer_id),
+    INDEX idx_customer_unique_id (customer_unique_id),
     CONSTRAINT fk_customer_geography FOREIGN KEY (geography_key) 
         REFERENCES dim_geography (geography_key) 
         ON UPDATE CASCADE 
@@ -63,7 +55,7 @@ COLLATE = utf8mb4_unicode_ci;
 -- Seller Dimension
 -- =============================================================================
 
-CREATE TABLE dim_seller (
+CREATE TABLE IF NOT EXISTS dim_seller (
     seller_key INT AUTO_INCREMENT PRIMARY KEY COMMENT 'Warehouse surrogate key',
     seller_id VARCHAR(50) NOT NULL COMMENT 'Original seller identifier from Olist',
     geography_key INT,
@@ -84,7 +76,7 @@ COLLATE = utf8mb4_unicode_ci;
 -- Product Dimension
 -- =============================================================================
 
-CREATE TABLE dim_product (
+CREATE TABLE IF NOT EXISTS dim_product (
     product_key INT AUTO_INCREMENT PRIMARY KEY COMMENT 'Warehouse surrogate key',
     product_id VARCHAR(50) NOT NULL COMMENT 'Original product identifier from Olist',
     product_category_name VARCHAR(255),
@@ -99,7 +91,8 @@ CREATE TABLE dim_product (
     product_volume_cm3 INT UNSIGNED COMMENT 'Calculated during ETL as length × width × height',
     etl_created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     etl_updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT uk_product_id UNIQUE (product_id)
+    CONSTRAINT uk_product_id UNIQUE (product_id),
+    INDEX idx_product_category (product_category_name_english)
 )
 COMMENT='Product dimension'
 ENGINE = InnoDB
@@ -110,7 +103,7 @@ COLLATE = utf8mb4_unicode_ci;
 -- Date Dimension
 -- =============================================================================
 
-CREATE TABLE dim_date (
+CREATE TABLE IF NOT EXISTS dim_date (
     date_key INT PRIMARY KEY COMMENT 'Date surrogate key in YYYYMMDD format',
     full_date DATE NOT NULL,
     day_number TINYINT UNSIGNED NOT NULL,
@@ -130,32 +123,10 @@ CREATE TABLE dim_date (
     is_month_end BOOLEAN NOT NULL,
     etl_created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     etl_updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT uk_full_date UNIQUE (full_date)
+    CONSTRAINT uk_full_date UNIQUE (full_date),
+    INDEX idx_date_month (month_year)
 )
 COMMENT='Date dimension'
 ENGINE = InnoDB
 DEFAULT CHARSET = utf8mb4
 COLLATE = utf8mb4_unicode_ci;
-
--- =============================================================================
--- Indexes
--- =============================================================================
-
--- Foreign Key Indexes
-CREATE INDEX idx_customer_geography ON dim_customer(geography_key);
-CREATE INDEX idx_seller_geography ON dim_seller(geography_key);
-
--- Alternate Key Indexes
-CREATE INDEX idx_customer_unique_id ON dim_customer(customer_unique_id);
-
--- =============================================================================
--- Verify
--- =============================================================================
-
-SHOW TABLE STATUS;
-
-SHOW INDEX FROM dim_customer;
-SHOW INDEX FROM dim_product;
-SHOW INDEX FROM dim_seller;
-SHOW INDEX FROM dim_geography;
-SHOW INDEX FROM dim_date;

@@ -1,0 +1,1304 @@
+{
+ "metadata": {
+  "algorithm": "4-week weekday average",
+  "model_version": "2.0",
+  "training_date": "2026-12-24",
+  "history_start": "2017-01-05",
+  "data_cutoff": "2018-08-21",
+  "forecast_start": "2018-08-22",
+  "forecast_end": "2018-09-30",
+  "horizon_days": 40,
+  "features": 14,
+  "test_wape": 26.87,
+  "test_mae": 9892.21,
+  "baseline_model": "4-week weekday average",
+  "baseline_test_wape": 26.87,
+  "interval_coverage_90": 0.858,
+  "candidates": [
+   {
+    "model": "4-week weekday average",
+    "validation_wape": 16.02,
+    "test_wape": 26.87,
+    "test_mae": 9892.21
+   },
+   {
+    "model": "Random Forest",
+    "validation_wape": 20.85,
+    "test_wape": 29.02,
+    "test_mae": 10684.16
+   },
+   {
+    "model": "LightGBM",
+    "validation_wape": 23.09,
+    "test_wape": 29.24,
+    "test_mae": 10767.1
+   },
+   {
+    "model": "Seasonal naive (last week)",
+    "validation_wape": 24.2,
+    "test_wape": 36.73,
+    "test_mae": 13524.4
+   }
+  ],
+  "folds": [
+   {
+    "start": "2018-04-24",
+    "end": "2018-06-02",
+    "wape": 27.56,
+    "mae": 10252.72,
+    "actual_total": 1488017.92,
+    "predicted_total": 1495910.92
+   },
+   {
+    "start": "2018-06-03",
+    "end": "2018-07-12",
+    "wape": 21.9,
+    "mae": 6968.96,
+    "actual_total": 1272941.38,
+    "predicted_total": 1446684.26
+   },
+   {
+    "start": "2018-07-13",
+    "end": "2018-08-21",
+    "wape": 30.06,
+    "mae": 12454.96,
+    "actual_total": 1657366.56,
+    "predicted_total": 1163172.63
+   }
+  ]
+ },
+ "monthly": [
+  {
+   "month": "2017-01",
+   "observed_revenue": 137188.49,
+   "forecast_revenue": 0.0,
+   "days_observed": 27,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-02",
+   "observed_revenue": 286280.62,
+   "forecast_revenue": 0.0,
+   "days_observed": 28,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-03",
+   "observed_revenue": 432048.59,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-04",
+   "observed_revenue": 412422.24,
+   "forecast_revenue": 0.0,
+   "days_observed": 30,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-05",
+   "observed_revenue": 586190.95,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-06",
+   "observed_revenue": 502963.04,
+   "forecast_revenue": 0.0,
+   "days_observed": 30,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-07",
+   "observed_revenue": 584971.62,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-08",
+   "observed_revenue": 668204.6,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-09",
+   "observed_revenue": 720398.91,
+   "forecast_revenue": 0.0,
+   "days_observed": 30,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-10",
+   "observed_revenue": 769312.37,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-11",
+   "observed_revenue": 1179143.77,
+   "forecast_revenue": 0.0,
+   "days_observed": 30,
+   "days_forecast": 0
+  },
+  {
+   "month": "2017-12",
+   "observed_revenue": 863547.23,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2018-01",
+   "observed_revenue": 1107301.89,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2018-02",
+   "observed_revenue": 986908.96,
+   "forecast_revenue": 0.0,
+   "days_observed": 28,
+   "days_forecast": 0
+  },
+  {
+   "month": "2018-03",
+   "observed_revenue": 1155126.82,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2018-04",
+   "observed_revenue": 1159698.04,
+   "forecast_revenue": 0.0,
+   "days_observed": 30,
+   "days_forecast": 0
+  },
+  {
+   "month": "2018-05",
+   "observed_revenue": 1149781.82,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2018-06",
+   "observed_revenue": 1022677.11,
+   "forecast_revenue": 0.0,
+   "days_observed": 30,
+   "days_forecast": 0
+  },
+  {
+   "month": "2018-07",
+   "observed_revenue": 1058728.03,
+   "forecast_revenue": 0.0,
+   "days_observed": 31,
+   "days_forecast": 0
+  },
+  {
+   "month": "2018-08",
+   "observed_revenue": 915125.46,
+   "forecast_revenue": 435100.47,
+   "days_observed": 21,
+   "days_forecast": 10
+  },
+  {
+   "month": "2018-09",
+   "observed_revenue": 0.0,
+   "forecast_revenue": 1272904.4,
+   "days_observed": 0,
+   "days_forecast": 30
+  }
+ ],
+ "daily_test": [
+  {
+   "date": "2018-04-24",
+   "actual": 49905.05,
+   "predicted": 39462.19,
+   "lower": 17161.92,
+   "upper": 58381.28
+  },
+  {
+   "date": "2018-04-25",
+   "actual": 47356.47,
+   "predicted": 42871.17,
+   "lower": 18644.47,
+   "upper": 63424.6
+  },
+  {
+   "date": "2018-04-26",
+   "actual": 36912.77,
+   "predicted": 41399.78,
+   "lower": 18004.57,
+   "upper": 61247.79
+  },
+  {
+   "date": "2018-04-27",
+   "actual": 46763.07,
+   "predicted": 31916.86,
+   "lower": 13880.49,
+   "upper": 47218.54
+  },
+  {
+   "date": "2018-04-28",
+   "actual": 26978.52,
+   "predicted": 25732.95,
+   "lower": 11191.14,
+   "upper": 38069.92
+  },
+  {
+   "date": "2018-04-29",
+   "actual": 23060.95,
+   "predicted": 32654.17,
+   "lower": 14201.15,
+   "upper": 48309.34
+  },
+  {
+   "date": "2018-04-30",
+   "actual": 41036.61,
+   "predicted": 48868.48,
+   "lower": 21252.68,
+   "upper": 72297.17
+  },
+  {
+   "date": "2018-05-01",
+   "actual": 38441.68,
+   "predicted": 39462.19,
+   "lower": 17161.92,
+   "upper": 58381.28
+  },
+  {
+   "date": "2018-05-02",
+   "actual": 44764.32,
+   "predicted": 42871.17,
+   "lower": 18644.47,
+   "upper": 63424.6
+  },
+  {
+   "date": "2018-05-03",
+   "actual": 49575.72,
+   "predicted": 41399.78,
+   "lower": 18004.57,
+   "upper": 61247.79
+  },
+  {
+   "date": "2018-05-04",
+   "actual": 45494.1,
+   "predicted": 31916.86,
+   "lower": 13880.49,
+   "upper": 47218.54
+  },
+  {
+   "date": "2018-05-05",
+   "actual": 32608.15,
+   "predicted": 25732.95,
+   "lower": 11191.14,
+   "upper": 38069.92
+  },
+  {
+   "date": "2018-05-06",
+   "actual": 32994.23,
+   "predicted": 32654.17,
+   "lower": 14201.15,
+   "upper": 48309.34
+  },
+  {
+   "date": "2018-05-07",
+   "actual": 62460.21,
+   "predicted": 48868.48,
+   "lower": 21252.68,
+   "upper": 72297.17
+  },
+  {
+   "date": "2018-05-08",
+   "actual": 54720.09,
+   "predicted": 39462.19,
+   "lower": 17161.92,
+   "upper": 58381.28
+  },
+  {
+   "date": "2018-05-09",
+   "actual": 50968.64,
+   "predicted": 42871.17,
+   "lower": 18644.47,
+   "upper": 63424.6
+  },
+  {
+   "date": "2018-05-10",
+   "actual": 58871.89,
+   "predicted": 41399.78,
+   "lower": 18004.57,
+   "upper": 61247.79
+  },
+  {
+   "date": "2018-05-11",
+   "actual": 43250.01,
+   "predicted": 31916.86,
+   "lower": 13880.49,
+   "upper": 47218.54
+  },
+  {
+   "date": "2018-05-12",
+   "actual": 34712.37,
+   "predicted": 25732.95,
+   "lower": 11191.14,
+   "upper": 38069.92
+  },
+  {
+   "date": "2018-05-13",
+   "actual": 36202.29,
+   "predicted": 32654.17,
+   "lower": 14201.15,
+   "upper": 48309.34
+  },
+  {
+   "date": "2018-05-14",
+   "actual": 62230.72,
+   "predicted": 48868.48,
+   "lower": 21252.68,
+   "upper": 72297.17
+  },
+  {
+   "date": "2018-05-15",
+   "actual": 49506.02,
+   "predicted": 39462.19,
+   "lower": 17161.92,
+   "upper": 58381.28
+  },
+  {
+   "date": "2018-05-16",
+   "actual": 64739.09,
+   "predicted": 42871.17,
+   "lower": 18644.47,
+   "upper": 63424.6
+  },
+  {
+   "date": "2018-05-17",
+   "actual": 35966.73,
+   "predicted": 41399.78,
+   "lower": 18004.57,
+   "upper": 61247.79
+  },
+  {
+   "date": "2018-05-18",
+   "actual": 36429.78,
+   "predicted": 31916.86,
+   "lower": 13880.49,
+   "upper": 47218.54
+  },
+  {
+   "date": "2018-05-19",
+   "actual": 28319.73,
+   "predicted": 25732.95,
+   "lower": 11191.14,
+   "upper": 38069.92
+  },
+  {
+   "date": "2018-05-20",
+   "actual": 23086.12,
+   "predicted": 32654.17,
+   "lower": 14201.15,
+   "upper": 48309.34
+  },
+  {
+   "date": "2018-05-21",
+   "actual": 29665.97,
+   "predicted": 48868.48,
+   "lower": 21252.68,
+   "upper": 72297.17
+  },
+  {
+   "date": "2018-05-22",
+   "actual": 32070.68,
+   "predicted": 39462.19,
+   "lower": 17161.92,
+   "upper": 58381.28
+  },
+  {
+   "date": "2018-05-23",
+   "actual": 20262.29,
+   "predicted": 42871.17,
+   "lower": 18644.47,
+   "upper": 63424.6
+  },
+  {
+   "date": "2018-05-24",
+   "actual": 22274.67,
+   "predicted": 41399.78,
+   "lower": 18004.57,
+   "upper": 61247.79
+  },
+  {
+   "date": "2018-05-25",
+   "actual": 18137.37,
+   "predicted": 31916.86,
+   "lower": 13880.49,
+   "upper": 47218.54
+  },
+  {
+   "date": "2018-05-26",
+   "actual": 16914.09,
+   "predicted": 25732.95,
+   "lower": 11191.14,
+   "upper": 38069.92
+  },
+  {
+   "date": "2018-05-27",
+   "actual": 14693.68,
+   "predicted": 32654.17,
+   "lower": 14201.15,
+   "upper": 48309.34
+  },
+  {
+   "date": "2018-05-28",
+   "actual": 30304.95,
+   "predicted": 48868.48,
+   "lower": 21252.68,
+   "upper": 72297.17
+  },
+  {
+   "date": "2018-05-29",
+   "actual": 29430.63,
+   "predicted": 39462.19,
+   "lower": 17161.92,
+   "upper": 58381.28
+  },
+  {
+   "date": "2018-05-30",
+   "actual": 22529.08,
+   "predicted": 42871.17,
+   "lower": 18644.47,
+   "upper": 63424.6
+  },
+  {
+   "date": "2018-05-31",
+   "actual": 28156.52,
+   "predicted": 41399.78,
+   "lower": 18004.57,
+   "upper": 61247.79
+  },
+  {
+   "date": "2018-06-01",
+   "actual": 37282.67,
+   "predicted": 31916.86,
+   "lower": 13880.49,
+   "upper": 47218.54
+  },
+  {
+   "date": "2018-06-02",
+   "actual": 28939.99,
+   "predicted": 25732.95,
+   "lower": 11191.14,
+   "upper": 38069.92
+  },
+  {
+   "date": "2018-06-03",
+   "actual": 32869.9,
+   "predicted": 26744.08,
+   "lower": 11630.88,
+   "upper": 39565.81
+  },
+  {
+   "date": "2018-06-04",
+   "actual": 34326.4,
+   "predicted": 46165.46,
+   "lower": 20077.14,
+   "upper": 68298.26
+  },
+  {
+   "date": "2018-06-05",
+   "actual": 36101.72,
+   "predicted": 41431.85,
+   "lower": 18018.52,
+   "upper": 61295.25
+  },
+  {
+   "date": "2018-06-06",
+   "actual": 32176.98,
+   "predicted": 39624.77,
+   "lower": 17232.63,
+   "upper": 58621.81
+  },
+  {
+   "date": "2018-06-07",
+   "actual": 42676.38,
+   "predicted": 36317.45,
+   "lower": 15794.29,
+   "upper": 53728.88
+  },
+  {
+   "date": "2018-06-08",
+   "actual": 31797.2,
+   "predicted": 33774.96,
+   "lower": 14688.57,
+   "upper": 49967.46
+  },
+  {
+   "date": "2018-06-09",
+   "actual": 34033.77,
+   "predicted": 27221.55,
+   "lower": 11838.52,
+   "upper": 40272.18
+  },
+  {
+   "date": "2018-06-10",
+   "actual": 30288.25,
+   "predicted": 26744.08,
+   "lower": 11630.88,
+   "upper": 39565.81
+  },
+  {
+   "date": "2018-06-11",
+   "actual": 57313.28,
+   "predicted": 46165.46,
+   "lower": 20077.14,
+   "upper": 68298.26
+  },
+  {
+   "date": "2018-06-12",
+   "actual": 46762.43,
+   "predicted": 41431.85,
+   "lower": 18018.52,
+   "upper": 61295.25
+  },
+  {
+   "date": "2018-06-13",
+   "actual": 41586.63,
+   "predicted": 39624.77,
+   "lower": 17232.63,
+   "upper": 58621.81
+  },
+  {
+   "date": "2018-06-14",
+   "actual": 32707.21,
+   "predicted": 36317.45,
+   "lower": 15794.29,
+   "upper": 53728.88
+  },
+  {
+   "date": "2018-06-15",
+   "actual": 31498.76,
+   "predicted": 33774.96,
+   "lower": 14688.57,
+   "upper": 49967.46
+  },
+  {
+   "date": "2018-06-16",
+   "actual": 29000.08,
+   "predicted": 27221.55,
+   "lower": 11838.52,
+   "upper": 40272.18
+  },
+  {
+   "date": "2018-06-17",
+   "actual": 20751.52,
+   "predicted": 26744.08,
+   "lower": 11630.88,
+   "upper": 39565.81
+  },
+  {
+   "date": "2018-06-18",
+   "actual": 41023.4,
+   "predicted": 46165.46,
+   "lower": 20077.14,
+   "upper": 68298.26
+  },
+  {
+   "date": "2018-06-19",
+   "actual": 40013.6,
+   "predicted": 41431.85,
+   "lower": 18018.52,
+   "upper": 61295.25
+  },
+  {
+   "date": "2018-06-20",
+   "actual": 34330.27,
+   "predicted": 39624.77,
+   "lower": 17232.63,
+   "upper": 58621.81
+  },
+  {
+   "date": "2018-06-21",
+   "actual": 33301.99,
+   "predicted": 36317.45,
+   "lower": 15794.29,
+   "upper": 53728.88
+  },
+  {
+   "date": "2018-06-22",
+   "actual": 28753.16,
+   "predicted": 33774.96,
+   "lower": 14688.57,
+   "upper": 49967.46
+  },
+  {
+   "date": "2018-06-23",
+   "actual": 21181.11,
+   "predicted": 27221.55,
+   "lower": 11838.52,
+   "upper": 40272.18
+  },
+  {
+   "date": "2018-06-24",
+   "actual": 29498.58,
+   "predicted": 26744.08,
+   "lower": 11630.88,
+   "upper": 39565.81
+  },
+  {
+   "date": "2018-06-25",
+   "actual": 41879.92,
+   "predicted": 46165.46,
+   "lower": 20077.14,
+   "upper": 68298.26
+  },
+  {
+   "date": "2018-06-26",
+   "actual": 37616.54,
+   "predicted": 41431.85,
+   "lower": 18018.52,
+   "upper": 61295.25
+  },
+  {
+   "date": "2018-06-27",
+   "actual": 32505.93,
+   "predicted": 39624.77,
+   "lower": 17232.63,
+   "upper": 58621.81
+  },
+  {
+   "date": "2018-06-28",
+   "actual": 38739.05,
+   "predicted": 36317.45,
+   "lower": 15794.29,
+   "upper": 53728.88
+  },
+  {
+   "date": "2018-06-29",
+   "actual": 25098.69,
+   "predicted": 33774.96,
+   "lower": 14688.57,
+   "upper": 49967.46
+  },
+  {
+   "date": "2018-06-30",
+   "actual": 18621.7,
+   "predicted": 27221.55,
+   "lower": 11838.52,
+   "upper": 40272.18
+  },
+  {
+   "date": "2018-07-01",
+   "actual": 29060.7,
+   "predicted": 26744.08,
+   "lower": 11630.88,
+   "upper": 39565.81
+  },
+  {
+   "date": "2018-07-02",
+   "actual": 29422.43,
+   "predicted": 46165.46,
+   "lower": 20077.14,
+   "upper": 68298.26
+  },
+  {
+   "date": "2018-07-03",
+   "actual": 31454.6,
+   "predicted": 41431.85,
+   "lower": 18018.52,
+   "upper": 61295.25
+  },
+  {
+   "date": "2018-07-04",
+   "actual": 41579.8,
+   "predicted": 39624.77,
+   "lower": 17232.63,
+   "upper": 58621.81
+  },
+  {
+   "date": "2018-07-05",
+   "actual": 33949.48,
+   "predicted": 36317.45,
+   "lower": 15794.29,
+   "upper": 53728.88
+  },
+  {
+   "date": "2018-07-06",
+   "actual": 22108.67,
+   "predicted": 33774.96,
+   "lower": 14688.57,
+   "upper": 49967.46
+  },
+  {
+   "date": "2018-07-07",
+   "actual": 11277.24,
+   "predicted": 27221.55,
+   "lower": 11838.52,
+   "upper": 40272.18
+  },
+  {
+   "date": "2018-07-08",
+   "actual": 17554.74,
+   "predicted": 26744.08,
+   "lower": 11630.88,
+   "upper": 39565.81
+  },
+  {
+   "date": "2018-07-09",
+   "actual": 23122.17,
+   "predicted": 46165.46,
+   "lower": 20077.14,
+   "upper": 68298.26
+  },
+  {
+   "date": "2018-07-10",
+   "actual": 22246.77,
+   "predicted": 41431.85,
+   "lower": 18018.52,
+   "upper": 61295.25
+  },
+  {
+   "date": "2018-07-11",
+   "actual": 22140.62,
+   "predicted": 39624.77,
+   "lower": 17232.63,
+   "upper": 58621.81
+  },
+  {
+   "date": "2018-07-12",
+   "actual": 32569.71,
+   "predicted": 36317.45,
+   "lower": 15794.29,
+   "upper": 53728.88
+  },
+  {
+   "date": "2018-07-13",
+   "actual": 32529.4,
+   "predicted": 26864.82,
+   "lower": 11683.39,
+   "upper": 39744.44
+  },
+  {
+   "date": "2018-07-14",
+   "actual": 26427.02,
+   "predicted": 20020.03,
+   "lower": 8706.62,
+   "upper": 29618.1
+  },
+  {
+   "date": "2018-07-15",
+   "actual": 34489.4,
+   "predicted": 24216.39,
+   "lower": 10531.59,
+   "upper": 35826.28
+  },
+  {
+   "date": "2018-07-16",
+   "actual": 37778.13,
+   "predicted": 33861.98,
+   "lower": 14726.42,
+   "upper": 50096.2
+  },
+  {
+   "date": "2018-07-17",
+   "actual": 35758.41,
+   "predicted": 32832.88,
+   "lower": 14278.87,
+   "upper": 48573.72
+  },
+  {
+   "date": "2018-07-18",
+   "actual": 48984.15,
+   "predicted": 32639.15,
+   "lower": 14194.62,
+   "upper": 48287.12
+  },
+  {
+   "date": "2018-07-19",
+   "actual": 44911.24,
+   "predicted": 34640.06,
+   "lower": 15064.8,
+   "upper": 51247.3
+  },
+  {
+   "date": "2018-07-20",
+   "actual": 38061.85,
+   "predicted": 26864.82,
+   "lower": 11683.39,
+   "upper": 39744.44
+  },
+  {
+   "date": "2018-07-21",
+   "actual": 25502.08,
+   "predicted": 20020.03,
+   "lower": 8706.62,
+   "upper": 29618.1
+  },
+  {
+   "date": "2018-07-22",
+   "actual": 32962.26,
+   "predicted": 24216.39,
+   "lower": 10531.59,
+   "upper": 35826.28
+  },
+  {
+   "date": "2018-07-23",
+   "actual": 47975.62,
+   "predicted": 33861.98,
+   "lower": 14726.42,
+   "upper": 50096.2
+  },
+  {
+   "date": "2018-07-24",
+   "actual": 48083.44,
+   "predicted": 32832.88,
+   "lower": 14278.87,
+   "upper": 48573.72
+  },
+  {
+   "date": "2018-07-25",
+   "actual": 47912.59,
+   "predicted": 32639.15,
+   "lower": 14194.62,
+   "upper": 48287.12
+  },
+  {
+   "date": "2018-07-26",
+   "actual": 41784.72,
+   "predicted": 34640.06,
+   "lower": 15064.8,
+   "upper": 51247.3
+  },
+  {
+   "date": "2018-07-27",
+   "actual": 33331.13,
+   "predicted": 26864.82,
+   "lower": 11683.39,
+   "upper": 39744.44
+  },
+  {
+   "date": "2018-07-28",
+   "actual": 30065.12,
+   "predicted": 20020.03,
+   "lower": 8706.62,
+   "upper": 29618.1
+  },
+  {
+   "date": "2018-07-29",
+   "actual": 36468.28,
+   "predicted": 24216.39,
+   "lower": 10531.59,
+   "upper": 35826.28
+  },
+  {
+   "date": "2018-07-30",
+   "actual": 45814.02,
+   "predicted": 33861.98,
+   "lower": 14726.42,
+   "upper": 50096.2
+  },
+  {
+   "date": "2018-07-31",
+   "actual": 53402.24,
+   "predicted": 32832.88,
+   "lower": 14278.87,
+   "upper": 48573.72
+  },
+  {
+   "date": "2018-08-01",
+   "actual": 48431.03,
+   "predicted": 32639.15,
+   "lower": 14194.62,
+   "upper": 48287.12
+  },
+  {
+   "date": "2018-08-02",
+   "actual": 45625.66,
+   "predicted": 34640.06,
+   "lower": 15064.8,
+   "upper": 51247.3
+  },
+  {
+   "date": "2018-08-03",
+   "actual": 49517.58,
+   "predicted": 26864.82,
+   "lower": 11683.39,
+   "upper": 39744.44
+  },
+  {
+   "date": "2018-08-04",
+   "actual": 41227.8,
+   "predicted": 20020.03,
+   "lower": 8706.62,
+   "upper": 29618.1
+  },
+  {
+   "date": "2018-08-05",
+   "actual": 42272.07,
+   "predicted": 24216.39,
+   "lower": 10531.59,
+   "upper": 35826.28
+  },
+  {
+   "date": "2018-08-06",
+   "actual": 65860.42,
+   "predicted": 33861.98,
+   "lower": 14726.42,
+   "upper": 50096.2
+  },
+  {
+   "date": "2018-08-07",
+   "actual": 58294.38,
+   "predicted": 32832.88,
+   "lower": 14278.87,
+   "upper": 48573.72
+  },
+  {
+   "date": "2018-08-08",
+   "actual": 51360.5,
+   "predicted": 32639.15,
+   "lower": 14194.62,
+   "upper": 48287.12
+  },
+  {
+   "date": "2018-08-09",
+   "actual": 46734.86,
+   "predicted": 34640.06,
+   "lower": 15064.8,
+   "upper": 51247.3
+  },
+  {
+   "date": "2018-08-10",
+   "actual": 39585.29,
+   "predicted": 26864.82,
+   "lower": 11683.39,
+   "upper": 39744.44
+  },
+  {
+   "date": "2018-08-11",
+   "actual": 30565.73,
+   "predicted": 20020.03,
+   "lower": 8706.62,
+   "upper": 29618.1
+  },
+  {
+   "date": "2018-08-12",
+   "actual": 36739.75,
+   "predicted": 24216.39,
+   "lower": 10531.59,
+   "upper": 35826.28
+  },
+  {
+   "date": "2018-08-13",
+   "actual": 45876.91,
+   "predicted": 33861.98,
+   "lower": 14726.42,
+   "upper": 50096.2
+  },
+  {
+   "date": "2018-08-14",
+   "actual": 51471.37,
+   "predicted": 32832.88,
+   "lower": 14278.87,
+   "upper": 48573.72
+  },
+  {
+   "date": "2018-08-15",
+   "actual": 52358.65,
+   "predicted": 32639.15,
+   "lower": 14194.62,
+   "upper": 48287.12
+  },
+  {
+   "date": "2018-08-16",
+   "actual": 42217.31,
+   "predicted": 34640.06,
+   "lower": 15064.8,
+   "upper": 51247.3
+  },
+  {
+   "date": "2018-08-17",
+   "actual": 37638.99,
+   "predicted": 26864.82,
+   "lower": 11683.39,
+   "upper": 39744.44
+  },
+  {
+   "date": "2018-08-18",
+   "actual": 28698.1,
+   "predicted": 20020.03,
+   "lower": 8706.62,
+   "upper": 29618.1
+  },
+  {
+   "date": "2018-08-19",
+   "actual": 29966.5,
+   "predicted": 24216.39,
+   "lower": 10531.59,
+   "upper": 35826.28
+  },
+  {
+   "date": "2018-08-20",
+   "actual": 39851.87,
+   "predicted": 33861.98,
+   "lower": 14726.42,
+   "upper": 50096.2
+  },
+  {
+   "date": "2018-08-21",
+   "actual": 30830.69,
+   "predicted": 32832.88,
+   "lower": 14278.87,
+   "upper": 48573.72
+  }
+ ],
+ "daily_forecast": [
+  {
+   "date": "2018-08-22",
+   "forecast": 50015.69,
+   "lower": 21751.59,
+   "upper": 92444.03
+  },
+  {
+   "date": "2018-08-23",
+   "forecast": 44090.64,
+   "lower": 19174.81,
+   "upper": 81492.75
+  },
+  {
+   "date": "2018-08-24",
+   "forecast": 40018.25,
+   "lower": 17403.75,
+   "upper": 73965.75
+  },
+  {
+   "date": "2018-08-25",
+   "forecast": 32639.19,
+   "lower": 14194.63,
+   "upper": 60327.03
+  },
+  {
+   "date": "2018-08-26",
+   "forecast": 36361.65,
+   "lower": 15813.51,
+   "upper": 67207.26
+  },
+  {
+   "date": "2018-08-27",
+   "forecast": 49350.8,
+   "lower": 21462.44,
+   "upper": 91215.12
+  },
+  {
+   "date": "2018-08-28",
+   "forecast": 48499.67,
+   "lower": 21092.28,
+   "upper": 89641.96
+  },
+  {
+   "date": "2018-08-29",
+   "forecast": 50015.69,
+   "lower": 21751.59,
+   "upper": 92444.03
+  },
+  {
+   "date": "2018-08-30",
+   "forecast": 44090.64,
+   "lower": 19174.81,
+   "upper": 81492.75
+  },
+  {
+   "date": "2018-08-31",
+   "forecast": 40018.25,
+   "lower": 17403.75,
+   "upper": 73965.75
+  },
+  {
+   "date": "2018-09-01",
+   "forecast": 32639.19,
+   "lower": 14194.63,
+   "upper": 60327.03
+  },
+  {
+   "date": "2018-09-02",
+   "forecast": 36361.65,
+   "lower": 15813.51,
+   "upper": 67207.26
+  },
+  {
+   "date": "2018-09-03",
+   "forecast": 49350.8,
+   "lower": 21462.44,
+   "upper": 91215.12
+  },
+  {
+   "date": "2018-09-04",
+   "forecast": 48499.67,
+   "lower": 21092.28,
+   "upper": 89641.96
+  },
+  {
+   "date": "2018-09-05",
+   "forecast": 50015.69,
+   "lower": 21751.59,
+   "upper": 92444.03
+  },
+  {
+   "date": "2018-09-06",
+   "forecast": 44090.64,
+   "lower": 19174.81,
+   "upper": 81492.75
+  },
+  {
+   "date": "2018-09-07",
+   "forecast": 40018.25,
+   "lower": 17403.75,
+   "upper": 73965.75
+  },
+  {
+   "date": "2018-09-08",
+   "forecast": 32639.19,
+   "lower": 14194.63,
+   "upper": 60327.03
+  },
+  {
+   "date": "2018-09-09",
+   "forecast": 36361.65,
+   "lower": 15813.51,
+   "upper": 67207.26
+  },
+  {
+   "date": "2018-09-10",
+   "forecast": 49350.8,
+   "lower": 21462.44,
+   "upper": 91215.12
+  },
+  {
+   "date": "2018-09-11",
+   "forecast": 48499.67,
+   "lower": 21092.28,
+   "upper": 89641.96
+  },
+  {
+   "date": "2018-09-12",
+   "forecast": 50015.69,
+   "lower": 21751.59,
+   "upper": 92444.03
+  },
+  {
+   "date": "2018-09-13",
+   "forecast": 44090.64,
+   "lower": 19174.81,
+   "upper": 81492.75
+  },
+  {
+   "date": "2018-09-14",
+   "forecast": 40018.25,
+   "lower": 17403.75,
+   "upper": 73965.75
+  },
+  {
+   "date": "2018-09-15",
+   "forecast": 32639.19,
+   "lower": 14194.63,
+   "upper": 60327.03
+  },
+  {
+   "date": "2018-09-16",
+   "forecast": 36361.65,
+   "lower": 15813.51,
+   "upper": 67207.26
+  },
+  {
+   "date": "2018-09-17",
+   "forecast": 49350.8,
+   "lower": 21462.44,
+   "upper": 91215.12
+  },
+  {
+   "date": "2018-09-18",
+   "forecast": 48499.67,
+   "lower": 21092.28,
+   "upper": 89641.96
+  },
+  {
+   "date": "2018-09-19",
+   "forecast": 50015.69,
+   "lower": 21751.59,
+   "upper": 92444.03
+  },
+  {
+   "date": "2018-09-20",
+   "forecast": 44090.64,
+   "lower": 19174.81,
+   "upper": 81492.75
+  },
+  {
+   "date": "2018-09-21",
+   "forecast": 40018.25,
+   "lower": 17403.75,
+   "upper": 73965.75
+  },
+  {
+   "date": "2018-09-22",
+   "forecast": 32639.19,
+   "lower": 14194.63,
+   "upper": 60327.03
+  },
+  {
+   "date": "2018-09-23",
+   "forecast": 36361.65,
+   "lower": 15813.51,
+   "upper": 67207.26
+  },
+  {
+   "date": "2018-09-24",
+   "forecast": 49350.8,
+   "lower": 21462.44,
+   "upper": 91215.12
+  },
+  {
+   "date": "2018-09-25",
+   "forecast": 48499.67,
+   "lower": 21092.28,
+   "upper": 89641.96
+  },
+  {
+   "date": "2018-09-26",
+   "forecast": 50015.69,
+   "lower": 21751.59,
+   "upper": 92444.03
+  },
+  {
+   "date": "2018-09-27",
+   "forecast": 44090.64,
+   "lower": 19174.81,
+   "upper": 81492.75
+  },
+  {
+   "date": "2018-09-28",
+   "forecast": 40018.25,
+   "lower": 17403.75,
+   "upper": 73965.75
+  },
+  {
+   "date": "2018-09-29",
+   "forecast": 32639.19,
+   "lower": 14194.63,
+   "upper": 60327.03
+  },
+  {
+   "date": "2018-09-30",
+   "forecast": 36361.65,
+   "lower": 15813.51,
+   "upper": 67207.26
+  }
+ ],
+ "top_features": []
+}

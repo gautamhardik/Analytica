@@ -1,121 +1,87 @@
-"""
-Validation Module
-Contains reusable data quality checks, schema assertions, date sequence checks,
-revenue reconciliation, and database referential integrity test suites.
-"""
-
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+"""Data-quality checks. Everything except the last check runs before the database is touched."""
 
 import polars as pl
-from sqlalchemy import text, Engine
+from sqlalchemy import Connection, text
+
 from ETL.config import get_logger
 from ETL.exceptions import ValidationError
 
 logger = get_logger("Validation")
 
-def validate_schema(df: pl.DataFrame, expected_columns: list, dataset_name: str) -> None:
-    """Validate DataFrame schema, ensuring all required columns exist."""
-    missing_cols = [c for c in expected_columns if c not in df.columns]
-    if missing_cols:
-        msg = f"Schema validation failed for {dataset_name}! Missing columns: {missing_cols}"
-        logger.error(msg)
-        raise ValidationError(msg)
-    logger.info(f"Schema validation passed for {dataset_name}.")
+NATURAL_KEYS = {
+    "dim_geography": ["zip_code_prefix"],
+    "dim_customer": ["customer_id"],
+    "dim_seller": ["seller_id"],
+    "dim_product": ["product_id"],
+    "dim_date": ["date_key"],
+    "fact_sales": ["order_id", "order_item_id"],
+}
+FACT_KEYS = ["customer_key", "seller_key", "product_key", "purchase_date_key"]
 
-def validate_row_counts(df: pl.DataFrame, expected_count: int, dataset_name: str) -> None:
-    """Validate that DataFrame height equals expected row count."""
-    if df.height != expected_count:
-        msg = f"Row count validation failed for {dataset_name}! Expected {expected_count}, got {df.height}"
-        logger.error(msg)
-        raise ValidationError(msg)
-    logger.info(f"Row count validation passed for {dataset_name} ({df.height:,} rows).")
 
-def validate_grain_uniqueness(df: pl.DataFrame, grain_cols: list, dataset_name: str) -> None:
-    """Assert zero duplicate keys exist for the specified grain columns."""
-    dup_count = df.select(grain_cols).is_duplicated().sum()
-    if dup_count > 0:
-        msg = f"Grain uniqueness validation failed for {dataset_name}! Found {dup_count} duplicate keys on {grain_cols}."
-        logger.error(msg)
-        raise ValidationError(msg)
-    logger.info(f"Grain uniqueness validation passed for {dataset_name} on {grain_cols}.")
+def validate_row_counts(df: pl.DataFrame, expected: int, name: str) -> None:
+    if df.height != expected:
+        raise ValidationError(f"{name}: expected {expected:,} rows, got {df.height:,}")
 
-def validate_null_keys(df: pl.DataFrame, key_cols: list, dataset_name: str, allow_orphans: bool = False) -> int:
-    """Analyze and validate NULL foreign key occurrences. Returns total orphan count."""
-    total_orphans = 0
-    for col in key_cols:
-        null_count = df.filter(pl.col(col).is_null()).height
-        total_orphans += null_count
-        if null_count > 0:
-            msg = f"Found {null_count:,} NULL/orphan keys in '{col}' for {dataset_name}."
-            if allow_orphans:
-                logger.warning(msg)
-            else:
-                logger.error(msg)
-                raise ValidationError(msg)
-        else:
-            logger.info(f"Key completeness passed for '{col}' in {dataset_name} (0 nulls).")
-    return total_orphans
+
+def validate_grain_uniqueness(df: pl.DataFrame, grain: list[str], name: str) -> None:
+    duplicates = df.height - df.select(grain).n_unique()
+    if duplicates:
+        raise ValidationError(f"{name}: {duplicates:,} duplicate rows on {grain}")
+
+
+def validate_null_keys(df: pl.DataFrame, columns: list[str], name: str, allow_orphans: bool = False) -> int:
+    """Return the number of nulls in the key columns; raise unless orphans are allowed."""
+    total = 0
+    for column in columns:
+        nulls = df[column].null_count()
+        total += nulls
+        if nulls and not allow_orphans:
+            raise ValidationError(f"{name}: {nulls:,} rows have no '{column}'")
+        if nulls:
+            logger.warning("%s: %s rows have no '%s'", name, f"{nulls:,}", column)
+    return total
+
 
 def validate_business_rules(df: pl.DataFrame) -> None:
-    """Assert non-negative monetary values and valid quantities."""
-    logger.info("Validating business rules...")
-    if df.filter(pl.col("price") < 0).height > 0:
-        raise ValidationError("Negative price values detected!")
-    if df.filter(pl.col("freight_value") < 0).height > 0:
-        raise ValidationError("Negative freight values detected!")
-    if df.filter(pl.col("total_sales_amount") < 0).height > 0:
-        raise ValidationError("Negative total sales amount detected!")
-    if df.filter(pl.col("quantity") <= 0).height > 0:
-        raise ValidationError("Invalid quantity values detected!")
-    logger.info("Business rule validation passed cleanly.")
+    for column in ("price", "freight_value", "total_sales_amount"):
+        bad = df.filter(pl.col(column).is_null() | pl.col(column).is_nan() | (pl.col(column) < 0)).height
+        if bad:
+            raise ValidationError(f"fact_sales: {bad:,} rows have a negative or missing '{column}'")
+    if df.filter(pl.col("quantity") <= 0).height:
+        raise ValidationError("fact_sales: quantity must be positive")
 
-def validate_revenue_reconciliation(order_items_df: pl.DataFrame, fact_sales_df: pl.DataFrame) -> None:
-    """Reconcile raw price sum vs fact total sales amount."""
-    logger.info("Executing revenue reconciliation validation...")
-    raw_item_revenue = round(order_items_df["price"].sum(), 2)
-    raw_freight = round(order_items_df["freight_value"].sum(), 2)
-    fact_revenue = round(fact_sales_df["price"].sum(), 2)
-    fact_freight = round(fact_sales_df["freight_value"].sum(), 2)
-    
-    diff_rev = abs(raw_item_revenue - fact_revenue)
-    diff_freight = abs(raw_freight - fact_freight)
-    
-    if diff_rev > 0.01 or diff_freight > 0.01:
-        msg = f"Revenue reconciliation failed! Raw items: ${raw_item_revenue:,}, Fact: ${fact_revenue:,}"
-        logger.error(msg)
-        raise ValidationError(msg)
-        
-    logger.info(f"Revenue reconciliation passed: ${fact_revenue:,.2f} item revenue matched.")
 
-def validate_mysql_referential_integrity(engine: Engine) -> dict:
-    """Query MySQL database to verify referential integrity across all fact foreign keys."""
-    logger.info("Executing MySQL database referential integrity checks...")
-    results = {}
-    with engine.connect() as conn:
-        results["customer"] = conn.execute(text(
-            "SELECT COUNT(*) FROM fact_sales f LEFT JOIN dim_customer c ON f.customer_key = c.customer_key WHERE c.customer_key IS NULL;"
-        )).scalar()
-        
-        results["seller"] = conn.execute(text(
-            "SELECT COUNT(*) FROM fact_sales f LEFT JOIN dim_seller s ON f.seller_key = s.seller_key WHERE s.seller_key IS NULL;"
-        )).scalar()
-        
-        results["product"] = conn.execute(text(
-            "SELECT COUNT(*) FROM fact_sales p LEFT JOIN dim_product pr ON p.product_key = pr.product_key WHERE pr.product_key IS NULL;"
-        )).scalar()
-        
-        results["date"] = conn.execute(text(
-            "SELECT COUNT(*) FROM fact_sales f LEFT JOIN dim_date d ON f.purchase_date_key = d.date_key WHERE d.date_key IS NULL;"
-        )).scalar()
+def validate_revenue_reconciliation(order_items: pl.DataFrame, fact: pl.DataFrame) -> None:
+    """Item and freight totals in the fact table must equal the raw file to the cent."""
+    for column in ("price", "freight_value"):
+        raw, loaded = float(order_items[column].sum()), float(fact[column].sum())
+        if abs(raw - loaded) > 0.01:
+            raise ValidationError(f"Revenue reconciliation failed for {column}: raw {raw:,.2f}, fact {loaded:,.2f}")
 
-    for fk, orphans in results.items():
-        if orphans > 0:
-            msg = f"Referential Integrity FAIL: {orphans} orphan {fk} keys in fact_sales!"
-            logger.error(msg)
-            raise ValidationError(msg)
-        else:
-            logger.info(f"Referential Integrity PASS: 0 orphan {fk} keys.")
-            
-    return results
+
+def validate_warehouse(tables: dict[str, pl.DataFrame], sources: dict[str, pl.DataFrame]) -> dict[str, int]:
+    """Run every in-memory check. Returns the warning count per table."""
+    warnings = dict.fromkeys(tables, 0)
+    for name, grain in NATURAL_KEYS.items():
+        validate_grain_uniqueness(tables[name], grain, name)
+    for name, source in (("dim_customer", "customers"), ("dim_seller", "sellers"),
+                         ("dim_product", "products"), ("fact_sales", "order_items")):
+        validate_row_counts(tables[name], sources[source].height, name)
+    # Some zip prefixes and category names have no lookup row in the Olist files.
+    for name, column in (("dim_customer", "geography_key"), ("dim_seller", "geography_key"),
+                         ("dim_product", "product_category_name_english")):
+        warnings[name] = validate_null_keys(tables[name], [column], name, allow_orphans=True)
+    validate_null_keys(tables["fact_sales"], FACT_KEYS, "fact_sales")
+    validate_business_rules(tables["fact_sales"])
+    validate_revenue_reconciliation(sources["order_items"], tables["fact_sales"])
+    logger.info("All in-memory checks passed")
+    return warnings
+
+
+def validate_loaded_counts(conn: Connection, tables: dict[str, pl.DataFrame]) -> None:
+    """Inside the load transaction: every table must hold exactly the rows that were built."""
+    for name, df in tables.items():
+        count = conn.execute(text(f"SELECT COUNT(*) FROM {name}")).scalar_one()
+        if count != df.height:
+            raise ValidationError(f"{name}: {count:,} rows in MySQL, expected {df.height:,}")

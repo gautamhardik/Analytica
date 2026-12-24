@@ -1,33 +1,33 @@
-"""
-Analytica — Customers Router
-GET /api/v1/customers
-"""
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, HTTPException, Path
 
-from app.core.database import get_session
-from app.domains.customers.schemas import CustomersResponse, ReconciliationResponse
-from app.domains.customers.service import get_customer_analytics, get_segment_reconciliation
+from app.domains.customers.schemas import CustomerProfile, CustomersResponse, ReconciliationResponse
+from app.domains.customers.service import get_customer_analytics, get_customer_profile, get_segment_reconciliation
+from app.shared.filters import FilterParams
+from app.shared.schemas import APIResponse
 
-router = APIRouter(prefix="/customers", tags=["Customer Analytics"])
+router = APIRouter(prefix="/customers", tags=["Customers"])
 
 
-@router.get("", response_model=CustomersResponse)
-async def customer_analytics(
-    month: str = Query(None, description="Month filter (e.g. 2018-05)"),
-    state: str = Query(None, description="State code filter (e.g. SP)"),
-    category: str = Query(None, description="Product category filter"),
-    segment: str = Query(None, description="Customer segment filter"),
-    seller: str = Query(None, description="Seller filter"),
-    session: AsyncSession = Depends(get_session)
-):
-    """Customer Analytics — Segmentation, spending tiers, top customers, and insights."""
-    filters = {k: v for k, v in {"month": month, "state": state, "category": category, "segment": segment, "seller": seller}.items() if v}
-    return await get_customer_analytics(session, **filters)
+@router.get("")
+async def customer_analytics(filters: FilterParams) -> APIResponse[CustomersResponse]:
+    """Customer KPIs, spending tiers and top customers."""
+    return APIResponse(data=await get_customer_analytics(filters))
 
 
-@router.get("/segments-reconciliation", response_model=ReconciliationResponse)
-async def segments_reconciliation(session: AsyncSession = Depends(get_session)):
-    """Cross-Analytics mapping: rule-based segments vs ML personas."""
-    return await get_segment_reconciliation(session)
+@router.get("/segments-reconciliation")
+async def segments_reconciliation() -> APIResponse[ReconciliationResponse]:
+    """How the rule-based segments line up with the ML personas (whole platform)."""
+    return APIResponse(data=await get_segment_reconciliation())
+
+
+@router.get("/{customer_id}")
+async def customer_profile(
+    customer_id: Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")],
+) -> APIResponse[CustomerProfile]:
+    """One customer: segment, persona, spend and purchased categories."""
+    profile = await get_customer_profile(customer_id)
+    if profile is None:
+        raise HTTPException(404, "Customer not found")
+    return APIResponse(data=profile)
