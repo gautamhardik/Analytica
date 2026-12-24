@@ -1,4 +1,4 @@
-# Demo image for Hugging Face Spaces: the static app with a bundled data snapshot, no backend.
+# Offline demo image: the static app with a bundled data snapshot, no backend.
 # Every page says that it shows a snapshot. For the live stack use docker-compose.yml.
 FROM node:22-alpine AS build
 WORKDIR /app

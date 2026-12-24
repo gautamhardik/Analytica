@@ -12,7 +12,7 @@
 | **Version** | 2.0 (Production) |
 | **Status** | ✅ Production Architecture & Requirements Approved |
 | **Author** | Analytica Platform Engineering Team |
-| **Technologies** | MySQL 8.0, Polars (Vectorized Python ETL), FastAPI (Async), LightGBM, Next.js 16 |
+| **Technologies** | PostgreSQL 17, Polars (Vectorized Python ETL), FastAPI (Async), LightGBM, Next.js 16 |
 
 ---
 

@@ -1,6 +1,6 @@
 # Project Chronicle — Analytica
 
-> **Last updated:** 2026-12-24 · **Status:** IN-PROGRESS · **Headline result:** backend, ETL, ML, infrastructure and a new immersive 3D app built and tested; launch film finished; nothing committed or pushed yet
+> **Last updated:** 2026-12-24 · **Status:** LIVE · **Headline result:** full version live at https://analytica-alpha.vercel.app (Vercel + Neon Postgres); old Hugging Face Space retired
 > **Deadline:** none · **Full history:** `DOCS/chronicle_archive/` (none yet)
 
 **How to read this file.** Sections 0–2 tell you where things stand right now. Sections 3–7 describe the system. Sections 8–11 are the lessons. Section 13 is the session log.
@@ -9,10 +9,10 @@
 
 ## 0. Briefing (read this first)
 - **Task:** turn Analytica (analytics over the Olist Brazilian e-commerce dataset) into a production-grade app, then redesign it as an immersive 3D app and produce a narrated launch video.
-- **Where we are:** work is on branch `audit/production-hardening`, not committed or pushed yet. Backend, ETL, ML, SQL, Docker, CI and the frontend are rewritten; 16 ETL + 28 API unit + 45 integration tests (`pytest`) and 32 frontend tests (`vitest`) pass (2026-12-24).
-- **What the system is:** CSV → Polars ETL → MySQL star schema → derived tables → FastAPI → Next.js. Ours: all of the above. Borrowed: Olist data (Kaggle), open-source libraries.
+- **Where we are:** the rewrite and the move from MySQL to Postgres are done and deployed. 96 Python tests (`pytest`, with a Postgres server) and 32 frontend tests (`vitest`) pass (2026-12-24).
+- **What the system is:** CSV → Polars ETL → Postgres star schema → derived tables → FastAPI → Next.js. Ours: all of the above. Borrowed: Olist data (Kaggle), open-source libraries.
 - **Main strategic fact:** the old app looked healthy only because the frontend replaced every failed API call with bundled mock data. A fresh Docker start did not work at all (see §11, resolved list).
-- **Next decision:** whether to delete `legacy/`, `Customer_Segmentation/`, `Revenue Forecasting/` and the notebook outputs (user).
+- **Next decision:** see §2.
 - **Rules you must not break:** §8, especially R1 (never show mock data as live), R2 (every number must be measured), R3 (ETL validates before it writes).
 
 ## 1. Project Overview
@@ -23,21 +23,21 @@
 | Success metric | A fresh clone starts with one command, every number is correct under every filter, tests pass |
 | Constraints | Public dataset (Sep 2016 – Sep 2018), no order status in the warehouse, one Windows dev machine (31 GB RAM) |
 | Repository | https://github.com/gautamhardik/Analytica |
+| Live app | https://analytica-alpha.vercel.app |
 
 ## 2. Current State & Next Steps
-**Live / pending:** Hugging Face Space still runs the old version. Nothing has been pushed.
-1. **[P1]** Commit, push, open a PR and redeploy the Space (user decision)
-2. **[P2]** Delete the superseded folders and old screenshots (user decision)
+**Live:** https://analytica-alpha.vercel.app runs the full version against Neon. Deployments are manual (`vercel deploy --prod`); the Vercel project is not connected to GitHub.
 
-Done 2026-12-24: 3D redesign; launch film; final audit against the live stack (23/23 endpoints twice through nginx, combined filters, CSV download, accessibility names, reduced motion, no-WebGL page, phone layout) and in the demo image.
-
-**Open decisions for the user:** push / open a PR; delete the superseded folders.
+**Open decisions for the user:**
+1. **[P1]** Add a rate-limit rule in the Vercel firewall (§11)
+2. **[P2]** Permanently delete the old Hugging Face Space (it is private now)
+3. **[P2]** Delete the superseded folders `legacy/`, `Customer_Segmentation/`, `Revenue Forecasting/`, notebook outputs and `DOCS/screenshots/`
 
 ## 3. Methodology — How the System Works Now
 | Stage / component | What it does | File |
 | :--- | :--- | :--- |
 | ETL | Extract → transform → validate in memory, then replace all tables in one transaction | `ETL/pipeline.py` |
-| Derived tables | Rebuilt when a fingerprint of `fact_sales` changes; atomic `RENAME`; MySQL named lock | `backend/app/core/warehouse.py` |
+| Derived tables | Rebuilt when a fingerprint of `fact_sales` changes; one transaction with an advisory lock; skipped when `WAREHOUSE_READ_ONLY=true` | `backend/app/core/warehouse.py` |
 | Queries | One shared query layer; order grain by default, item grain for category/seller filters | `backend/app/shared/queries.py` |
 | Cache | Redis or in-process; stores validated JSON; namespaced by the warehouse fingerprint | `backend/app/core/cache.py` |
 | Customer segments | vip: lifetime ≥ R$ 1,000; repeat: ≥ 2 orders; new: 1 order | `backend/app/core/warehouse.py` |
@@ -48,7 +48,7 @@ Done 2026-12-24: 3D redesign; launch film; final audit against the live stack (2
 ## 4. Inputs
 | Input | Location | Size / shape | Notes |
 | :--- | :--- | :--- | :--- |
-| Warehouse dump | `SQL/dump_brazilian_ecommerce_dw.sql` (Git LFS) | 63.5 MB; 112k sales rows, 98,666 orders, 95,420 customers | `customer_segment_ml` rows in it are v1.0 and unusable; the seed script skips them |
+| Warehouse seed | `SQL/seed/*.parquet` | 7.6 MB; 112,650 sales rows, 98,666 orders, 95,420 customers, R$ 15,843,553.24 | Loaded with `python -m ETL.seed`. Converted from the old MySQL dump, kept as `legacy/dump_brazilian_ecommerce_dw.mysql.sql` (Git LFS) |
 | Raw CSVs | `DATA/raw/` (not in git) | 7 files used | Kaggle `olistbr/brazilian-ecommerce` |
 
 Quirks: revenue includes freight and cancelled orders (the warehouse has no order status). Data collection fades out from 22 Aug 2018.
@@ -60,7 +60,9 @@ Quirks: revenue includes freight and cancelled orders (the warehouse has no orde
 | Personas + projection | `backend/app/ml/segmentation/segmentation.json`, `assignments.csv.gz` | live in the API |
 | Demo snapshots | `frontend/public/demo/*.json` (128 files), `frontend/public/data/brazil.json` (19,004 zip codes) | exported 2026-12-24 with `scripts/export_app_data.py` |
 | API schema and typed client | `backend/openapi.json`, `frontend/src/lib/schema.ts` | generated; CI checks both |
-| README images | `DOCS/media/*.jpg` | from the live stack; `DOCS/screenshots/` shows the old app |
+| README images | `DOCS/media/` | nine screenshots and the hero animation from the live site; SVG diagrams; `DOCS/screenshots/` shows the old app |
+| Live site | Vercel project `analytica` (services `web` and `api`, region iad1), settings in `vercel.json` | production |
+| Live database | Neon project `analytica` (aws-us-east-1, Postgres 17), 191 MB | owner login for imports, `analytica_reader` (read-only) for the site |
 | Launch film | `launch-video/analytica-launch.mp4`, `.srt`, `source/` (one folder above the repository, not in git) | 4 min 19 s, 1920x1080, 60 fps, 262 MB, -15 LUFS (`ffprobe`, `ebur128`); `analytica-launch-small.mp4` is a 30 fps copy for sharing |
 | First-generation models and superseded scripts | `legacy/` | not used |
 
@@ -78,8 +80,10 @@ Quirks: revenue includes freight and cancelled orders (the warehouse has no orde
 Source: console output of `python -m ML.train_forecast` / `ML.train_segmentation`; values are also in the JSON artifacts.
 
 ## 7. Evaluation — What to Trust
-- Tests: 16 ETL, 28 API unit, 45 API integration (needs MySQL), 32 frontend; 121 passing on 2026-12-24.
-- `tests/api/test_integration.py` runs CSV → ETL → MySQL → API with hand-computed answers.
+- Tests: 96 Python (ETL, API unit, API integration; the last need Postgres) and 32 frontend, all passing on 2026-12-24.
+- Postgres vs MySQL: 128 re-exported answers compared value by value. Seven averages differ by 0.001 to 0.01 (MySQL truncated them) and garbled seller city names are now correct; everything else is equal.
+- Live site: 89 of 89 sampled answers equal the verified ones (2026-12-24).
+- `tests/api/test_integration.py` runs CSV → ETL → Postgres → API with hand-computed answers.
 - Forecast test windows were looked at once per candidate; the interval method was changed after seeing 64% test coverage, so 86% is slightly optimistic.
 - Silhouette 0.32 is moderate: the personas overlap.
 
@@ -93,6 +97,8 @@ Source: console output of `python -m ML.train_forecast` / `ML.train_segmentation
 | R5 | No secret in browser code (`NEXT_PUBLIC_*`) | The admin token was compiled into the bundle |
 | R6 | Shell scripts stay LF (`.gitattributes`) | CRLF stopped the database seed on Windows |
 
+| R7 | The public API uses a login that can only read; rebuild derived tables as the owner after an import | A serverless instance must not start a rebuild, and a leaked login must not be able to change data |
+
 ## 9. Dead Ends (negative knowledge)
 | Approach | Result | Root cause | Rule going forward |
 | :--- | :--- | :--- | :--- |
@@ -105,6 +111,8 @@ Source: console output of `python -m ML.train_forecast` / `ML.train_segmentation
 - Unpinned dependencies broke the app without a code change (SQLAlchemy 2.1 no longer installs `greenlet`).
 
 ## 11. Known Issues & Uncertainties
+- The in-process rate limit counts per server instance, so on Vercel it did not trigger in a 520-requests-a-minute test. A Vercel firewall rule is needed; not set (user decision).
+- Neon's free plan suspends the database after 5 idle minutes, so the first request after a pause is slower. Free limits: 100 compute hours, 5 GB transfer a month (Neon docs, 2026-12-24).
 - Cancelled orders count as revenue; fixing it needs `order_status` from the raw CSVs.
 - `Customer_Segmentation/`, `Revenue Forecasting/`, `NOTEBOOKS/*_outputs` hold first-generation results that no longer match the app.
 - `DOCS/*.md` (except this file) describe the first version and now say so at the top.
@@ -116,11 +124,21 @@ Source: console output of `python -m ML.train_forecast` / `ML.train_segmentation
 ```
 cp .env.example .env            # fill in the two passwords
 docker compose up -d --build    # app on http://localhost:3000
-pytest                          # unit tests; add TEST_DB_HOST=... for integration tests
+pytest                          # unit tests; add TEST_DATABASE_URL=postgresql://... for integration tests
 python -m ML.retrain            # retrain both models
+# Live site (DATABASE_URL = Neon owner login):
+python -m ETL.pipeline && (cd backend && python -m app.cli refresh)   # new data
+vercel deploy --prod            # new code
 ```
 
 ## 13. Session Log (newest first; keep ~10, older → archive)
+### S-2026-12-24b — Postgres, Neon, Vercel, README
+- **Intent:** put the full version online with Neon as the database, retire the Hugging Face Space, update GitHub and the README.
+- **Changes:** `~` SQL schema, `ETL/load.py`, `backend/app/core/{database,warehouse,config}.py`, Compose, CI for Postgres; one `DATABASE_URL` replaces `DB_*`; `+` `ETL/seed.py`, `SQL/seed/`, `SQL/read_only_role.sql`, `vercel.json`; `-` `SQL/create_database.sql`, `docker/mysql_init.sh`; README rewritten with new pictures.
+- **Results:** 96 Python tests pass; Docker starts from nothing in 2 min 45 s; retraining on Postgres gives the same models (test WAPE 26.87%, silhouette 0.3201); live checks in §7.
+- **Problems:** the rate limit does not hold across Vercel instances (§11). The largest CSV (95,420 rows) downloads in 3.4 s compressed.
+- **Decisions:** the MySQL dump moved to `legacy/` instead of being deleted; the Space was made private, not deleted, because deletion cannot be undone.
+
 ### S-2026-12-24 — Audit and hardening
 - **Intent:** find and fix everything wrong with the repository; then redesign and record a launch video.
 - **Changes:** `~` ETL, backend, ML, SQL, Docker, CI rewritten; `+` `tests/etl`, `tests/api`, `backend/app/core/warehouse.py`, `shared/queries.py`, `shared/filters.py`, `domains/catalog`; `-` `/user/theme` endpoint; superseded files moved to `legacy/`.
