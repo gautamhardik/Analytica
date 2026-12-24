@@ -1,6 +1,6 @@
 # Offline demo image: the static app with a bundled data snapshot, no backend.
 # Every page says that it shows a snapshot. For the live stack use docker-compose.yml.
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
