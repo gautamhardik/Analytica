@@ -21,6 +21,13 @@
 
 </div>
 
+
+
+https://github.com/user-attachments/assets/1ca021b3-0415-4f78-881d-252aeff68334
+
+
+
+
 ## Nine worlds, one universe
 
 There are no pages of charts. One 3D scene stays with you, and the same 24,000 lights fly into a new shape for every question. Click a picture to go there.
