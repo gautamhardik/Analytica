@@ -24,7 +24,7 @@ frontend/out/
 frontend/coverage/
 
 # Large raw data (regenerated from the SQL dump / ETL)
-DATA/
+/DATA/
 
 # Local database artifacts
 .venv*/
@@ -32,7 +32,7 @@ DATA/
 backend/analytica.db
 
 # Logs
-logs/
+/logs/
 *.log
 DOCS/logs/
 

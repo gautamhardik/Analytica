@@ -136,7 +136,7 @@ vercel deploy --prod            # new code
 - **Intent:** put the full version online with Neon as the database, retire the Hugging Face Space, update GitHub and the README.
 - **Changes:** `~` SQL schema, `ETL/load.py`, `backend/app/core/{database,warehouse,config}.py`, Compose, CI for Postgres; one `DATABASE_URL` replaces `DB_*`; `+` `ETL/seed.py`, `SQL/seed/`, `SQL/read_only_role.sql`, `vercel.json`; `-` `SQL/create_database.sql`, `docker/mysql_init.sh`; README rewritten with new pictures.
 - **Results:** 96 Python tests pass; Docker starts from nothing in 2 min 45 s; retraining on Postgres gives the same models (test WAPE 26.87%, silhouette 0.3201); live checks in §7.
-- **Problems:** the rate limit does not hold across Vercel instances (§11). The largest CSV (95,420 rows) downloads in 3.4 s compressed.
+- **Problems:** the ignore rule `DATA/` also hid `frontend/public/data/brazil.json` on Windows, so a fresh clone had no map; CI caught it, the rule is now `/DATA/`. The rate limit does not hold across Vercel instances (§11). The largest CSV (95,420 rows) downloads in 3.4 s compressed.
 - **Decisions:** the MySQL dump moved to `legacy/` instead of being deleted; the Space was made private, not deleted, because deletion cannot be undone.
 
 ### S-2026-12-24 — Audit and hardening
