@@ -37,7 +37,7 @@ def run_pipeline(engine: Engine | None = None, raw_dir: Path | None = None, dry_
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Load the Olist CSV files into the MySQL warehouse.")
+    parser = argparse.ArgumentParser(description="Load the Olist CSV files into the warehouse.")
     parser.add_argument("--dry-run", action="store_true", help="extract, transform and validate only")
     args = parser.parse_args()
     try:

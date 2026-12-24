@@ -88,7 +88,9 @@ async def get_report_page(report: Report, page: int, page_size: int) -> ReportPa
 
 
 def _csv_cell(value: Any) -> Any:
-    """Neutralise text that a spreadsheet would run as a formula."""
+    """Neutralise text that a spreadsheet would run as a formula; booleans become 1 and 0."""
+    if isinstance(value, bool):
+        return int(value)
     return f"'{value}" if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
 
 

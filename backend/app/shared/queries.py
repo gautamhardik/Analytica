@@ -150,7 +150,7 @@ def _per_customer(filters: Filters) -> tuple[str, dict[str, str]]:
 async def customer_stats(filters: Filters) -> Row:
     inner, params = _per_customer(filters)
     row = await fetch_one(
-        "SELECT COUNT(*) AS customers, COALESCE(SUM(orders > 1), 0) AS repeat_customers,"
+        "SELECT COUNT(*) AS customers, COUNT(*) FILTER (WHERE orders > 1) AS repeat_customers,"
         " COALESCE(AVG(spend), 0) AS avg_spend, COALESCE(AVG(orders), 0) AS avg_orders"
         f" FROM ({inner}) c", params)
     return row or {}
@@ -184,7 +184,7 @@ INACTIVE_DAYS = 180
 async def inactive_customers() -> Row:
     """Customers with no order in the last 180 days of the data (whole platform)."""
     row = await fetch_one(
-        "SELECT COUNT(*) AS customers,"
-        " COALESCE(SUM(last_order_date < (SELECT MAX(last_order_date) FROM reporting_filter_customer_orders)"
-        f" - INTERVAL {INACTIVE_DAYS} DAY), 0) AS inactive FROM reporting_filter_customer_orders")
+        "SELECT COUNT(*) AS customers, COUNT(*) FILTER (WHERE last_order_date <"
+        f" (SELECT MAX(last_order_date) FROM reporting_filter_customer_orders) - {INACTIVE_DAYS}) AS inactive"
+        " FROM reporting_filter_customer_orders")
     return row or {}

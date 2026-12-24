@@ -1,29 +1,22 @@
-"""End to end: CSV files -> ETL -> MySQL -> derived tables -> HTTP API, with known answers."""
+"""End to end: CSV files -> ETL -> Postgres -> derived tables -> HTTP API, with known answers."""
 
 import csv
 import gzip
 import io
-import os
-import re
 
 import polars as pl
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import URL, create_engine, text
+from sqlalchemy import create_engine, text
 
-from ETL.config import PROJECT_ROOT
+from ETL.config import get_db_engine
 from ETL.exceptions import ETLError
 from ETL.pipeline import run_pipeline
-from tests.api.conftest import TEST_DB
+from tests.api.conftest import SERVER_URL, TEST_DB
 
 pytestmark = pytest.mark.integration
 
 API = "/api/v1"
-
-
-def _url(database: str | None = None) -> URL:
-    return URL.create("mysql+pymysql", os.environ["DB_USER"], os.environ["DB_PASSWORD"], os.environ["DB_HOST"],
-                      int(os.environ["DB_PORT"]), database)
 
 
 def _write_sources(directory, sources):
@@ -72,20 +65,16 @@ def sources() -> dict[str, pl.DataFrame]:
 
 @pytest.fixture(scope="module")
 def db():
-    server = create_engine(_url(), isolation_level="AUTOCOMMIT")
+    """An empty database; the pipeline creates its own schema."""
+    server = create_engine(SERVER_URL.set(drivername="postgresql+psycopg"), isolation_level="AUTOCOMMIT")
     with server.connect() as conn:
-        conn.execute(text(f"DROP DATABASE IF EXISTS {TEST_DB}"))
-        conn.execute(text(f"CREATE DATABASE {TEST_DB} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"))
-    engine = create_engine(_url(TEST_DB))
-    with engine.begin() as conn:
-        for name in ("create_dimensions.sql", "create_fact.sql", "views.sql"):
-            sql = re.sub(r"--.*", "", (PROJECT_ROOT / "SQL" / name).read_text(encoding="utf-8"))
-            for statement in filter(str.strip, sql.split(";")):
-                conn.exec_driver_sql(statement.replace("%", "%%"))
+        conn.execute(text(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)"))
+        conn.execute(text(f"CREATE DATABASE {TEST_DB}"))
+    engine = get_db_engine()
     yield engine
     engine.dispose()
     with server.connect() as conn:
-        conn.execute(text(f"DROP DATABASE {TEST_DB}"))
+        conn.execute(text(f"DROP DATABASE {TEST_DB} WITH (FORCE)"))
     server.dispose()
 
 
@@ -266,3 +255,21 @@ def test_api_picks_up_a_new_etl_run_without_restart(client, db, sources, tmp_pat
     assert client.portal.call(refresh_if_changed) is True
     assert client.portal.call(refresh_if_changed) is False
     assert get(client, "/executive")["kpis"]["total_revenue"]["value"] == before + 1600
+
+
+def test_read_only_mode_serves_without_writing(client, monkeypatch):
+    """Serverless hosts use a login that cannot write: adopt the prepared tables, never rebuild."""
+    from app.core import warehouse
+    namespace = warehouse.cache.namespace
+    monkeypatch.setattr(warehouse.settings, "warehouse_read_only", True)
+    monkeypatch.setattr(warehouse, "_refresh", None)
+    monkeypatch.setattr(warehouse.cache, "namespace", "init")
+    body = client.get(f"{API}/health").json()
+    assert body["status"] == "ok" and warehouse.cache.namespace == namespace
+
+
+def test_seed_never_overwrites_an_existing_warehouse(client, db):
+    from ETL.seed import seed
+    assert seed(db) is False
+    with db.connect() as conn:
+        assert conn.execute(text("SELECT COUNT(*) FROM fact_sales")).scalar_one() == 5

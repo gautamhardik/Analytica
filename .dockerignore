@@ -3,6 +3,7 @@
 !backend/requirements.txt
 !backend/app
 !ETL
+!SQL
 !frontend
 !docker/*.conf
 **/__pycache__

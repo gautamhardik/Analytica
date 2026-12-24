@@ -1,25 +1,29 @@
-"""Async MySQL access. Each query borrows its own pooled connection, so callers may gather them."""
+"""Async Postgres access. Each query borrows its own pooled connection, so callers may gather them."""
 
+import ssl
 from collections.abc import Mapping
 from typing import Any
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy import Pool, text
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from app.core.config import settings
 
-engine = create_async_engine(
-    settings.database_url,
-    pool_size=settings.db_pool_size,
-    max_overflow=settings.db_max_overflow,
-    pool_timeout=10,
-    pool_recycle=1800,
-    pool_pre_ping=True,
-    connect_args={
-        "connect_timeout": 5,
-        "init_command": f"SET SESSION max_execution_time = {settings.db_query_timeout_ms}",
-    },
-)
+
+def make_engine(query_timeout: float | None, poolclass: type[Pool] | None = None) -> AsyncEngine:
+    """``query_timeout`` is in seconds; None lets a query run for as long as it needs."""
+    connect_args: dict[str, Any] = {"timeout": 10, "command_timeout": query_timeout}
+    if settings.db_requires_tls:
+        # Encrypts and also verifies the certificate, unlike libpq's sslmode=require.
+        connect_args["ssl"] = ssl.create_default_context()
+    options: dict[str, Any] = {"poolclass": poolclass} if poolclass else {
+        "pool_size": settings.db_pool_size, "max_overflow": settings.db_max_overflow,
+        "pool_timeout": 10, "pool_recycle": 1800, "pool_pre_ping": True,
+    }
+    return create_async_engine(settings.async_database_url, connect_args=connect_args, **options)
+
+
+engine = make_engine(settings.db_query_timeout_ms / 1000)
 
 
 async def fetch_all(sql: str, params: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:

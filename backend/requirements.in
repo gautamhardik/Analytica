@@ -1,7 +1,6 @@
 # Direct dependencies. Regenerate the pinned file after editing:
 #   uv pip compile backend/requirements.in --universal --python-version 3.13 -o backend/requirements.txt
-aiomysql
-cryptography
+asyncpg
 cachetools
 fastapi
 polars

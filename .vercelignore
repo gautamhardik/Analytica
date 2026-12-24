@@ -1,0 +1,11 @@
+# Allow-list: only what the two services need.
+/*
+!/vercel.json
+!/backend
+!/frontend
+**/__pycache__
+**/.env*
+**/node_modules
+frontend/.next
+frontend/out
+frontend/coverage

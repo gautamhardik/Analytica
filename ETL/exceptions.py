@@ -18,4 +18,4 @@ class ValidationError(ETLError):
 
 
 class LoadError(ETLError):
-    """Writing to MySQL failed (the transaction is rolled back)."""
+    """Writing to the database failed (the transaction is rolled back)."""

@@ -2,9 +2,9 @@
 
 They are rebuilt from ``fact_sales`` whenever its contents change (first start, or after an
 ETL run), and the ML personas are reloaded whenever the shipped assignments file changes.
-Each rebuild writes ``*__new`` tables and swaps them in with one atomic RENAME, so readers
-never see a missing or half-filled table. A MySQL named lock keeps concurrent workers from
-rebuilding at the same time.
+A rebuild is one transaction that writes ``*__new`` tables and swaps them in at the end, so
+readers never see a missing or half-filled table and a crash leaves the old ones in place. An
+advisory lock keeps concurrent workers from rebuilding at the same time.
 
 Customer segments are defined here, per customer over their whole history:
   vip     lifetime spend of at least R$ 1,000
@@ -19,23 +19,25 @@ import hashlib
 import logging
 from pathlib import Path
 
-from sqlalchemy import text
+from sqlalchemy import NullPool, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.cache import cache
 from app.core.config import settings
-from app.core.database import engine
+from app.core.database import engine, make_engine
 
 logger = logging.getLogger("analytica")
 
+WAREHOUSE_ERRORS = (SQLAlchemyError, OSError, TimeoutError, RuntimeError)
+
 VIP_MIN_SPEND = 1000
 # Bump when any SQL below changes, so existing deployments rebuild.
-LOGIC_VERSION = "4"
-LOCK_NAME = "analytica_warehouse_refresh"
+LOGIC_VERSION = "5"
+LOCK_ID = 7_246_133_901  # any number no other program locks
 SEGMENT_ASSIGNMENTS = Path(__file__).resolve().parents[1] / "ml" / "segmentation" / "assignments.csv.gz"
 
-# (table, SELECT, indexes). {new:x} is replaced by the freshly built version of x.
+# (table, SELECT, [primary key, other indexes...]). {new:x} becomes the freshly built version of x.
 DERIVED_TABLES: list[tuple[str, str, list[str]]] = [
     (
         "reporting_filter_customer_orders",
@@ -43,7 +45,7 @@ DERIVED_TABLES: list[tuple[str, str, list[str]]] = [
         SELECT c.customer_unique_id,
                SUM(f.total_sales_amount) AS lifetime_revenue,
                COUNT(DISTINCT f.order_id) AS order_count,
-               CAST(SUM(f.quantity) AS SIGNED) AS total_items,
+               CAST(SUM(f.quantity) AS BIGINT) AS total_items,
                MAX(d.full_date) AS last_order_date,
                CASE WHEN SUM(f.total_sales_amount) >= {VIP_MIN_SPEND} THEN 'vip'
                     WHEN COUNT(DISTINCT f.order_id) > 1 THEN 'repeat'
@@ -53,7 +55,7 @@ DERIVED_TABLES: list[tuple[str, str, list[str]]] = [
         JOIN dim_date d ON d.date_key = f.purchase_date_key
         GROUP BY c.customer_unique_id
         """,
-        ["PRIMARY KEY (customer_unique_id)", "INDEX (segment)", "INDEX (last_order_date)"],
+        ["PRIMARY KEY (customer_unique_id)", "(segment)", "(last_order_date)"],
     ),
     (
         "fact_sales_denormalized",
@@ -76,9 +78,9 @@ DERIVED_TABLES: list[tuple[str, str, list[str]]] = [
         LEFT JOIN dim_geography gs ON gs.geography_key = s.geography_key
         """,
         [
-            "PRIMARY KEY (sales_key)", "INDEX (order_id)", "INDEX (month_year, state_code)",
-            "INDEX (state_code)", "INDEX (product_category_name_english, month_year)",
-            "INDEX (segment)", "INDEX (seller_id)", "INDEX (customer_unique_id)",
+            "PRIMARY KEY (sales_key)", "(order_id)", "(month_year, state_code)",
+            "(state_code)", "(product_category_name_english, month_year)",
+            "(segment)", "(seller_id)", "(customer_unique_id)",
         ],
     ),
     (
@@ -86,14 +88,14 @@ DERIVED_TABLES: list[tuple[str, str, list[str]]] = [
         """
         SELECT order_id, MAX(customer_unique_id) AS customer_unique_id, MAX(segment) AS segment,
                MAX(state_code) AS state_code, MAX(order_date) AS order_date, MAX(month_year) AS month_year,
-               SUM(total_sales_amount) AS revenue, CAST(SUM(quantity) AS SIGNED) AS quantity,
+               SUM(total_sales_amount) AS revenue, CAST(SUM(quantity) AS BIGINT) AS quantity,
                SUM(freight_value) AS freight
         FROM {new:fact_sales_denormalized}
         GROUP BY order_id
         """,
         [
-            "PRIMARY KEY (order_id)", "INDEX (month_year, state_code)", "INDEX (state_code)",
-            "INDEX (segment)", "INDEX (customer_unique_id)",
+            "PRIMARY KEY (order_id)", "(month_year, state_code)", "(state_code)",
+            "(segment)", "(customer_unique_id)",
         ],
     ),
     (
@@ -115,7 +117,7 @@ DERIVED_TABLES: list[tuple[str, str, list[str]]] = [
         SELECT product_category_name_english AS product_category,
                SUM(total_sales_amount) AS total_revenue,
                COUNT(DISTINCT order_id) AS total_orders,
-               CAST(SUM(quantity) AS SIGNED) AS total_items_sold,
+               CAST(SUM(quantity) AS BIGINT) AS total_items_sold,
                ROUND(SUM(price) / SUM(quantity), 2) AS average_item_price
         FROM {new:fact_sales_denormalized}
         GROUP BY product_category_name_english
@@ -144,19 +146,19 @@ DERIVED_TABLES: list[tuple[str, str, list[str]]] = [
                order_count > 1 AS is_repeat_customer, last_order_date
         FROM {new:reporting_filter_customer_orders}
         """,
-        ["PRIMARY KEY (customer_unique_id)", "INDEX (lifetime_revenue)"],
+        ["PRIMARY KEY (customer_unique_id)", "(lifetime_revenue)"],
     ),
     (
         "reporting_seller_summary",
         """
         SELECT seller_id, MAX(seller_state) AS seller_state, MAX(seller_city) AS seller_city,
                COUNT(DISTINCT order_id) AS orders_fulfilled,
-               CAST(SUM(quantity) AS SIGNED) AS items_sold,
+               CAST(SUM(quantity) AS BIGINT) AS items_sold,
                SUM(total_sales_amount) AS total_revenue_generated
         FROM {new:fact_sales_denormalized}
         GROUP BY seller_id
         """,
-        ["PRIMARY KEY (seller_id)", "INDEX (total_revenue_generated)"],
+        ["PRIMARY KEY (seller_id)", "(total_revenue_generated)"],
     ),
 ]
 
@@ -184,51 +186,56 @@ DERIVED, PERSONAS = 1, 2
 
 
 async def _stored_state(conn: AsyncConnection) -> dict[int, str]:
-    await conn.execute(text(
-        "CREATE TABLE IF NOT EXISTS warehouse_state ("
-        " id TINYINT PRIMARY KEY, fingerprint VARCHAR(64) NOT NULL, refreshed_at TIMESTAMP NOT NULL)"
-    ))
+    if not (await conn.execute(text("SELECT to_regclass('warehouse_state') IS NOT NULL"))).scalar():
+        return {}
     return {row.id: row.fingerprint for row in await conn.execute(text("SELECT id, fingerprint FROM warehouse_state"))}
 
 
 async def _store_state(conn: AsyncConnection, id_: int, fingerprint: str) -> None:
+    await conn.execute(text(
+        "CREATE TABLE IF NOT EXISTS warehouse_state ("
+        " id SMALLINT PRIMARY KEY, fingerprint VARCHAR(64) NOT NULL, refreshed_at TIMESTAMPTZ NOT NULL)"
+    ))
     await conn.execute(
-        text("REPLACE INTO warehouse_state (id, fingerprint, refreshed_at) VALUES (:i, :f, UTC_TIMESTAMP())"),
+        text("INSERT INTO warehouse_state (id, fingerprint, refreshed_at) VALUES (:i, :f, now())"
+             " ON CONFLICT (id) DO UPDATE SET fingerprint = excluded.fingerprint, refreshed_at = now()"),
         {"i": id_, "f": fingerprint},
     )
-    await conn.commit()
 
 
 async def _rebuild(conn: AsyncConnection, fingerprint: str) -> None:
     for table, select, indexes in DERIVED_TABLES:
-        await conn.execute(text(f"DROP TABLE IF EXISTS {_new(table)}"))
-        await conn.execute(text(f"CREATE TABLE {_new(table)} ({', '.join(indexes)}) AS {_resolve(select)}"))
-
-    existing = set((await conn.execute(text(
-        "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()"
-    ))).scalars())
-    renames = []
+        new = _new(table)
+        await conn.execute(text(f"DROP TABLE IF EXISTS {new}"))
+        await conn.execute(text(f"CREATE TABLE {new} AS {_resolve(select)}"))
+        await conn.execute(text(f"ALTER TABLE {new} ADD {indexes[0]}"))
+        for columns in indexes[1:]:
+            await conn.execute(text(f"CREATE INDEX ON {new} {columns}"))
+        await conn.execute(text(f"ANALYZE {new}"))
+    # The swap waits for running queries, and new queries wait for the swap: give up rather than
+    # block the API behind one slow download. The next check tries again.
+    await conn.execute(text("SET LOCAL lock_timeout = '30s'"))
     for table, _, _ in DERIVED_TABLES:
-        await conn.execute(text(f"DROP TABLE IF EXISTS {table}__old"))
-        if table in existing:
-            renames.append(f"{table} TO {table}__old")
-        renames.append(f"{_new(table)} TO {table}")
-    await conn.execute(text("RENAME TABLE " + ", ".join(renames)))
-    for table, _, _ in DERIVED_TABLES:
-        await conn.execute(text(f"DROP TABLE IF EXISTS {table}__old"))
+        await conn.execute(text(f"DROP TABLE IF EXISTS {table}"))
+        await conn.execute(text(f"ALTER TABLE {_new(table)} RENAME TO {table}"))
     await _store_state(conn, DERIVED, fingerprint)
+
+
+def _read_personas() -> list[dict[str, str | int | float]]:
+    with gzip.open(SEGMENT_ASSIGNMENTS, "rt", encoding="utf-8", newline="") as f:
+        return [
+            {**row, "cluster_id": int(row["cluster_id"]), "confidence_score": float(row["confidence_score"])}
+            for row in csv.DictReader(f)
+        ]
 
 
 async def _load_ml_segments(conn: AsyncConnection, fingerprint: str) -> None:
     """Load the persona per customer that ships with the segmentation model."""
-    with gzip.open(SEGMENT_ASSIGNMENTS, "rt", encoding="utf-8", newline="") as f:
-        rows = list(csv.DictReader(f))
+    rows = await asyncio.to_thread(_read_personas)
     await conn.execute(text(
         "CREATE TABLE IF NOT EXISTS customer_segment_ml ("
-        " customer_unique_id VARCHAR(64) PRIMARY KEY, cluster_id INT NOT NULL, persona VARCHAR(50) NOT NULL,"
-        " distance_to_center FLOAT, confidence_score FLOAT, model_version VARCHAR(20),"
-        " updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP)"
-        " DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        " customer_unique_id VARCHAR(50) PRIMARY KEY, cluster_id INTEGER NOT NULL, persona VARCHAR(50) NOT NULL,"
+        " confidence_score DOUBLE PRECISION, model_version VARCHAR(20))"
     ))
     await conn.execute(text("DELETE FROM customer_segment_ml"))
     insert = text(
@@ -237,30 +244,40 @@ async def _load_ml_segments(conn: AsyncConnection, fingerprint: str) -> None:
     )
     for start in range(0, len(rows), 5000):
         await conn.execute(insert, rows[start:start + 5000])
-    # Same transaction as the rows, so a crash half way is retried on the next check.
     await _store_state(conn, PERSONAS, fingerprint)
     logger.info("Loaded %s persona assignments", f"{len(rows):,}")
 
 
 async def refresh_if_changed() -> bool:
     """Bring the derived tables and personas up to date. Returns True when something was rebuilt."""
+    if settings.warehouse_read_only:
+        await _adopt_current_state()
+        return False
     personas = hashlib.sha256(await asyncio.to_thread(SEGMENT_ASSIGNMENTS.read_bytes)).hexdigest()[:16]
     async with engine.connect() as conn:
         wanted = {DERIVED: await _fingerprint(conn), PERSONAS: personas}
-        rebuilt = await _stored_state(conn) != wanted and await _refresh(conn, wanted)
-        cache.namespace = "-".join(wanted.values())
-        return rebuilt
+        changed = await _stored_state(conn) != wanted
+    rebuilt = changed and await _refresh(wanted)
+    cache.namespace = "-".join(wanted.values())
+    return rebuilt
 
 
-async def _refresh(conn: AsyncConnection, wanted: dict[int, str]) -> bool:
-    # The query time limit would also cut off the wait for the lock.
-    await conn.execute(text("SET SESSION max_execution_time = 0"))
+async def _adopt_current_state() -> None:
+    async with engine.connect() as conn:
+        stored = await _stored_state(conn)
+    if set(stored) != {DERIVED, PERSONAS}:
+        raise RuntimeError('The warehouse is not prepared. Run "python -m app.cli refresh" as the database owner.')
+    cache.namespace = f"{stored[DERIVED]}-{stored[PERSONAS]}"
+
+
+async def _refresh(wanted: dict[int, str]) -> bool:
+    # Its own connection, because a rebuild may take longer than any API query is allowed to.
+    maintenance = make_engine(query_timeout=None, poolclass=NullPool)
     try:
-        if not (await conn.execute(text("SELECT GET_LOCK(:n, 300)"), {"n": LOCK_NAME})).scalar():
-            raise TimeoutError("Another worker has been refreshing the warehouse for over 5 minutes")
-        try:
+        async with maintenance.begin() as conn:
+            await conn.execute(text("SET LOCAL lock_timeout = '300s'"))
+            await conn.execute(text(f"SELECT pg_advisory_xact_lock({LOCK_ID})"))
             # Another worker may have finished while this one waited.
-            await conn.rollback()
             stored = await _stored_state(conn)
             if stored.get(DERIVED) != wanted[DERIVED]:
                 logger.info("Warehouse changed, rebuilding derived tables")
@@ -268,17 +285,15 @@ async def _refresh(conn: AsyncConnection, wanted: dict[int, str]) -> bool:
             if stored.get(PERSONAS) != wanted[PERSONAS]:
                 await _load_ml_segments(conn, wanted[PERSONAS])
             return stored != wanted
-        finally:
-            await conn.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": LOCK_NAME})
     finally:
-        await conn.execute(text(f"SET SESSION max_execution_time = {settings.db_query_timeout_ms}"))
+        await maintenance.dispose()
 
 
 async def watch_warehouse() -> None:
-    """Background task: pick up ETL runs without a restart, and recover if MySQL starts late."""
+    """Background task: pick up ETL runs without a restart, and recover if the database starts late."""
     while True:
         await asyncio.sleep(settings.warehouse_check_seconds if cache.namespace != "init" else 5)
         try:
             await refresh_if_changed()
-        except (SQLAlchemyError, OSError, TimeoutError):
+        except WAREHOUSE_ERRORS:
             logger.exception("Warehouse check failed")

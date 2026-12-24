@@ -31,8 +31,12 @@ VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
 
 class RequestContextMiddleware:
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, cdn_seconds: int = 0, uncached: tuple[str, ...] = ()) -> None:
         self.app = app
+        self.uncached = uncached
+        self.shared_cache = (
+            f"public, max-age=0, s-maxage={cdn_seconds}, stale-while-revalidate={cdn_seconds}" if cdn_seconds else ""
+        )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -54,7 +58,8 @@ class RequestContextMiddleware:
                 for name, value in SECURITY_HEADERS.items():
                     headers[name] = value
                 headers["Content-Security-Policy"] = DOCS_CSP if scope["path"] in DOCS_PATHS else API_CSP
-                headers.setdefault("Cache-Control", "no-store")
+                cacheable = self.shared_cache and status == 200 and scope["path"] not in self.uncached
+                headers.setdefault("Cache-Control", self.shared_cache if cacheable else "no-store")
             await send(message)
 
         try:

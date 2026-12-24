@@ -74,7 +74,7 @@ async def get_segment_reconciliation() -> ReconciliationResponse:
             " FROM reporting_filter_customer_orders r"
             " LEFT JOIN customer_segment_ml m USING (customer_unique_id)"
             " GROUP BY r.segment, COALESCE(m.persona, 'Unassigned')"
-            " ORDER BY FIELD(r.segment, 'new', 'repeat', 'vip'), customers DESC"
+            " ORDER BY r.segment, customers DESC, persona"
         )
         persona_totals: dict[str, int] = defaultdict(int)
         segment_totals: dict[str, int] = defaultdict(int)

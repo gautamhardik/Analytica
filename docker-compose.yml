@@ -1,4 +1,5 @@
-# Full stack: web (nginx + static app, proxies /api) -> API -> MySQL + Redis.
+# Full stack: web (nginx + static app, proxies /api) -> API -> Postgres + Redis.
+# The one-shot "seed" service fills an empty database and does nothing afterwards.
 # Only the web port is published. Copy .env.example to .env first; there are no default passwords.
 name: analytica
 
@@ -10,36 +11,36 @@ x-hardened: &hardened
     options: {max-size: "10m", max-file: "3"}
 
 services:
-  mysql:
+  postgres:
     <<: *hardened
-    image: mysql:8.0
+    image: postgres:17-alpine
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
-      MYSQL_DATABASE: ${DB_NAME:-brazilian_ecommerce_dw}
-      MYSQL_USER: ${DB_USER:-analytica}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
-      TZ: UTC
-    # An analytical, rebuildable store: no binlog, relaxed flushing, memory for sorts and joins.
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-      - --skip-log-bin
-      - --innodb-buffer-pool-size=512M
-      - --innodb-flush-log-at-trx-commit=2
-      - --tmp-table-size=128M
-      - --max-heap-table-size=128M
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Used by docker/postgres_init.sh to create the login the app uses.
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    # An analytical, rebuildable store: relaxed flushing, memory for sorts and joins.
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "work_mem=32MB", "-c", "synchronous_commit=off", "-c", "jit=off"]
+    shm_size: 256m
     volumes:
-      - mysql_data:/var/lib/mysql
-      - ./SQL/dump_brazilian_ecommerce_dw.sql:/init/dump_brazilian_ecommerce_dw.sql:ro
-      - ./docker/mysql_init.sh:/docker-entrypoint-initdb.d/01_seed_dump.sh:ro
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres_init.sh:/docker-entrypoint-initdb.d/01_app_login.sh:ro
     healthcheck:
-      # Healthy only once the seed finished (see docker/mysql_init.sh). If it never does, read
-      # "docker compose logs mysql", fix the cause and start again with "docker compose down -v".
-      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u$$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT 1 FROM seed_complete'"]
+      test: ["CMD-SHELL", "PGPASSWORD=$$DB_PASSWORD psql -h 127.0.0.1 -U analytica -d analytica -c 'SELECT 1'"]
       interval: 5s
       timeout: 5s
-      retries: 12
-      start_period: 15m
+      retries: 20
+
+  seed:
+    build: &etl_build
+      context: .
+      dockerfile: ETL/Dockerfile
+    command: ["python", "-m", "ETL.seed"]
+    environment: &etl_environment
+      DATABASE_URL: postgresql://analytica:${DB_PASSWORD:?set DB_PASSWORD in .env}@postgres:5432/analytica
+      ETL_REPORT_DIR: /reports
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
 
   redis:
     <<: *hardened
@@ -61,11 +62,7 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       APP_ENV: production
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_NAME: ${DB_NAME:-brazilian_ecommerce_dw}
-      DB_USER: ${DB_USER:-analytica}
-      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      DATABASE_URL: postgresql://analytica:${DB_PASSWORD:?set DB_PASSWORD in .env}@postgres:5432/analytica
       REDIS_URL: redis://redis:6379/0
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -77,7 +74,7 @@ services:
     tmpfs: ["/tmp"]
     cap_drop: ["ALL"]
     depends_on:
-      mysql: {condition: service_healthy}
+      seed: {condition: service_completed_successfully}
       redis: {condition: service_healthy}
 
   web:
@@ -95,23 +92,15 @@ services:
 
   # docker compose --profile etl run --rm etl
   etl:
-    build:
-      context: .
-      dockerfile: ETL/Dockerfile
+    build: *etl_build
     profiles: ["etl"]
-    environment:
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_NAME: ${DB_NAME:-brazilian_ecommerce_dw}
-      DB_USER: ${DB_USER:-analytica}
-      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
-      ETL_REPORT_DIR: /reports
+    environment: *etl_environment
     volumes:
       - ./DATA/raw:/app/DATA/raw:ro
       - ./DOCS/reports:/reports
     depends_on:
-      mysql: {condition: service_healthy}
+      postgres: {condition: service_healthy}
     restart: "no"
 
 volumes:
-  mysql_data:
+  postgres_data:

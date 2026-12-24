@@ -18,7 +18,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
-from app.core.warehouse import refresh_if_changed, watch_warehouse
+from app.core.warehouse import WAREHOUSE_ERRORS, refresh_if_changed, watch_warehouse
 from app.domains.catalog.router import router as catalog_router
 from app.domains.customers.router import router as customers_router
 from app.domains.exec_summary.router import router as exec_summary_router
@@ -51,7 +51,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     get_segmentation()
     try:
         await refresh_if_changed()
-    except (SQLAlchemyError, OSError, TimeoutError):
+    except WAREHOUSE_ERRORS:
         # Keep serving: /health reports the problem and the watcher retries.
         logger.exception("The warehouse is not ready")
     watcher = asyncio.create_task(watch_warehouse()) if settings.warehouse_check_seconds else None
@@ -74,12 +74,13 @@ install_error_handlers(app)
 
 # The last one added runs first: request context, CORS, rate limit, gzip.
 app.add_middleware(GZipMiddleware, minimum_size=1024)
-app.add_middleware(RateLimitMiddleware, limit=settings.rate_limit_per_minute, exempt=HEALTH_PATHS)
+app.add_middleware(RateLimitMiddleware, limit=settings.rate_limit_per_minute, exempt=HEALTH_PATHS,
+                   ip_header=settings.client_ip_header)
 app.add_middleware(
     CORSMiddleware, allow_origins=settings.cors_origin_list, allow_methods=["GET"],
     allow_headers=["Authorization", "X-Request-ID"], expose_headers=["X-Request-ID", "Content-Disposition"],
 )
-app.add_middleware(RequestContextMiddleware)
+app.add_middleware(RequestContextMiddleware, cdn_seconds=settings.cdn_cache_seconds, uncached=HEALTH_PATHS)
 
 for router in (
     catalog_router, executive_router, exec_summary_router, sales_router, customers_router, products_router,
@@ -109,6 +110,10 @@ async def health(response: Response) -> Health:
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
         database = "healthy"
+        if cache.namespace == "init" and settings.warehouse_read_only:
+            # No watcher runs on serverless hosts, so recover from a failed start here.
+            with contextlib.suppress(*WAREHOUSE_ERRORS):
+                await refresh_if_changed()
     except (SQLAlchemyError, OSError):
         database = "unavailable"
     warehouse = "ready" if cache.namespace != "init" else "not ready"

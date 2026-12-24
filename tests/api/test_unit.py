@@ -170,27 +170,40 @@ def test_formatting():
     assert growth_pct(110, 0) is None
 
 
-@pytest.mark.parametrize(("cell", "safe"), [("=1+1", "'=1+1"), ("@x", "'@x"), ("sao paulo", "sao paulo"), (-5, -5)])
+@pytest.mark.parametrize(("cell", "safe"), [
+    ("=1+1", "'=1+1"), ("@x", "'@x"), ("sao paulo", "sao paulo"), (-5, -5), (True, 1),
+])
 def test_csv_cells_cannot_become_formulas(cell, safe):
     assert _csv_cell(cell) == safe
 
 
 @pytest.mark.parametrize("override", [
-    {"db_user": "root"}, {"db_password": "change_me"}, {"db_password": ""}, {"cors_origins": "*"},
+    {"database_url": "postgresql://postgres:a-long-secret@db/x"},
+    {"database_url": "postgresql://analytica:change_me@db/x"}, {"database_url": "postgresql://analytica@db/x"},
+    {"cors_origins": "*"}, {"api_token": "secret", "cdn_cache_seconds": 60},
 ])
 def test_unsafe_production_settings_are_refused(override):
-    safe = {"app_env": "production", "db_user": "analytica", "db_password": "a-long-secret",
+    safe = {"app_env": "production", "database_url": "postgresql://analytica:a-long-secret@db/x",
             "cors_origins": "https://example.com"}
     assert not Settings(_env_file=None, **safe).docs_enabled
     with pytest.raises(ValidationError, match="Unsafe production"):
         Settings(_env_file=None, **{**safe, **override})
 
 
-def _app(limit: int = 1000) -> TestClient:
+def test_database_url_from_a_host_is_accepted_as_is():
+    """Neon and others append libpq options that asyncpg would refuse."""
+    url = "postgres://u:p@h.neon.tech/db?sslmode=require&channel_binding=require"
+    settings = Settings(_env_file=None, database_url=url)
+    assert settings.db_requires_tls
+    assert settings.async_database_url.render_as_string(hide_password=False) == "postgresql+asyncpg://u:p@h.neon.tech/db"
+    assert not Settings(_env_file=None, database_url="postgresql://u:p@localhost/db").db_requires_tls
+
+
+def _app(limit: int = 1000, ip_header: str = "", cdn_seconds: int = 0) -> TestClient:
     app = FastAPI()
     install_error_handlers(app)
-    app.add_middleware(RateLimitMiddleware, limit=limit, exempt=("/health",))
-    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(RateLimitMiddleware, limit=limit, exempt=("/health",), ip_header=ip_header)
+    app.add_middleware(RequestContextMiddleware, cdn_seconds=cdn_seconds, uncached=("/health",))
 
     @app.get("/ok")
     async def ok():
@@ -220,6 +233,19 @@ def test_rate_limit_answers_429_and_cannot_be_spoofed():
     assert limited.json()["success"] is False
     assert 1 <= int(limited.headers["Retry-After"]) <= 61
     assert client.get("/health").status_code == 200
+
+
+def test_rate_limit_counts_each_visitor_behind_a_platform_proxy():
+    client = _app(limit=1, ip_header="x-real-ip")
+    assert [client.get("/ok", headers={"x-real-ip": ip}).status_code for ip in ("1.1.1.1", "2.2.2.2", "1.1.1.1")] \
+        == [200, 200, 429]
+
+
+def test_only_successful_data_answers_may_be_cached_by_a_cdn():
+    client = _app(cdn_seconds=60)
+    assert "s-maxage=60" in client.get("/ok").headers["Cache-Control"]
+    assert {client.get(path).headers["Cache-Control"] for path in ("/health", "/db", "/missing")} == {"no-store"}
+    assert _app().get("/ok").headers["Cache-Control"] == "no-store"
 
 
 @pytest.mark.parametrize(("path", "status"), [("/db", 503), ("/boom", 500), ("/missing", 404)])

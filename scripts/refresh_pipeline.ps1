@@ -3,7 +3,7 @@
   Retrain the models and redeploy the API with the new artifacts.
 .DESCRIPTION
   Run manually or from Task Scheduler. Needs the Python environment from ML/requirements.txt in
-  .venv and the DB_* variables in .env. Stops at the first failure, before anything is deployed.
+  .venv and DATABASE_URL in .env. Stops at the first failure, before anything is deployed.
 .EXAMPLE
   powershell -File scripts\refresh_pipeline.ps1 -SkipRetrain
 #>

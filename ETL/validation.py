@@ -84,4 +84,4 @@ def validate_loaded_counts(conn: Connection, tables: dict[str, pl.DataFrame]) ->
     for name, df in tables.items():
         count = conn.execute(text(f"SELECT COUNT(*) FROM {name}")).scalar_one()
         if count != df.height:
-            raise ValidationError(f"{name}: {count:,} rows in MySQL, expected {df.height:,}")
+            raise ValidationError(f"{name}: {count:,} rows in the database, expected {df.height:,}")
