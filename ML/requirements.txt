@@ -5,7 +5,7 @@ cloudpickle==3.1.3
 joblib==1.6.0
     # via scikit-learn
 lightgbm==4.7.0
-    # via -r ML/requirements.in
+    # via -r requirements.in
 narwhals==2.31.0
     # via
     #   lightgbm
@@ -16,26 +16,24 @@ numpy==2.5.5
     #   scikit-learn
     #   scipy
 polars==2.2.0
-    # via -r ML/../ETL/requirements.in
+    # via -r ../ETL/requirements.in
 polars-runtime-32==2.2.0
     # via polars
-psycopg==3.3.11
-    # via -r ML/../ETL/requirements.in
-psycopg-binary==3.3.11 ; implementation_name != 'pypy'
+psycopg[binary]==3.3.11
+    # via -r ../ETL/requirements.in
+psycopg-binary==3.3.11
     # via psycopg
-python-dotenv==1.2.4
-    # via -r ML/../ETL/requirements.in
+python-dotenv==1.2.5
+    # via -r ../ETL/requirements.in
 scikit-learn==1.10.0
-    # via -r ML/requirements.in
+    # via -r requirements.in
 scipy==1.18.1
     # via
     #   lightgbm
     #   scikit-learn
 sqlalchemy==2.1.10
-    # via -r ML/../ETL/requirements.in
+    # via -r ../ETL/requirements.in
 threadpoolctl==3.8.0
     # via scikit-learn
 typing-extensions==4.16.0
     # via sqlalchemy
-tzdata==2026.6 ; sys_platform == 'win32'
-    # via psycopg
